@@ -1,111 +1,55 @@
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:provider/provider.dart';
 import '../models/cart_item.dart';
 import '../models/food_item.dart';
 import '../widgets/cart_item_card.dart';
-import '../l10n/app_localizations.dart';
+import '../providers/cart_provider.dart';
+import '../providers/auth_provider.dart';
+import '../widgets/add_to_cart_button.dart';
 import 'checkout_screen.dart';
 import '../config/cart_config.dart';
-import '../main.dart';
+import '../l10n/app_localizations.dart';
 import 'sign_in_screen.dart';
 
 class CartScreen extends StatefulWidget {
-  final bool isLoggedIn;
-  final VoidCallback? onLogin;
-
-  const CartScreen({super.key, this.isLoggedIn = false, this.onLogin});
+  const CartScreen({super.key});
 
   @override
   State<CartScreen> createState() => _CartScreenState();
 }
 
 class _CartScreenState extends State<CartScreen> {
-  final List<CartItem> cartItems = [
-    CartItem(
-      id: '1',
-      foodItem: FoodItem(
-        id: '1',
-        name: 'Margherita Pizza',
-        description: 'Fresh tomatoes, mozzarella, basil',
-        imageUrl: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=400',
-        price: 12.99,
-        category: 'Pizza',
-        ingredients: ['Tomatoes', 'Mozzarella', 'Basil', 'Olive Oil'],
-        allergens: ['Dairy', 'Gluten'],
-        isAvailable: true,
-        isVegetarian: true,
-        isVegan: false,
-        preparationTime: 20,
-        rating: 4.8,
-        reviewCount: 156,
-        variations: [],
-      ),
-      quantity: 2,
-      selectedOptions: [],
-      specialInstructions: 'Extra cheese',
-      totalPrice: 25.98,
-    ),
-    CartItem(
-      id: '2',
-      foodItem: FoodItem(
-        id: '3',
-        name: 'Caesar Salad',
-        description: 'Romaine lettuce, parmesan, croutons',
-        imageUrl: 'https://images.unsplash.com/photo-1550304963-5e7f4b8c5c0e?w=400',
-        price: 8.99,
-        category: 'Salads',
-        ingredients: ['Romaine Lettuce', 'Parmesan', 'Croutons', 'Caesar Dressing'],
-        allergens: ['Dairy', 'Eggs', 'Fish'],
-        isAvailable: true,
-        isVegetarian: true,
-        isVegan: false,
-        preparationTime: 10,
-        rating: 4.5,
-        reviewCount: 89,
-        variations: [],
-      ),
-      quantity: 1,
-      selectedOptions: [],
-      specialInstructions: '',
-      totalPrice: 8.99,
-    ),
-  ];
+  
+  List<CartItem> get cartItems {
+    return Provider.of<CartProvider>(context).items;
+  }
 
   double get subtotal {
-    return cartItems.fold(0.0, (sum, item) => sum + item.totalPrice);
+    return Provider.of<CartProvider>(context).subtotal;
   }
 
   double get deliveryFee => CartConfig.defaultDeliveryFee;
+
   double get tax => subtotal * CartConfig.defaultTaxRate;
+
   double get total => subtotal + deliveryFee + tax;
 
   void updateQuantity(String itemId, int newQuantity) {
-    setState(() {
-      final index = cartItems.indexWhere((item) => item.id == itemId);
-      if (index != -1) {
-        if (newQuantity <= 0) {
-          cartItems.removeAt(index);
-        } else {
-          cartItems[index] = cartItems[index].copyWith(
-            quantity: newQuantity,
-            totalPrice: cartItems[index].foodItem.price * newQuantity,
-          );
-        }
-      }
-    });
+    final cartProvider = Provider.of<CartProvider>(context, listen: false);
+    cartProvider.updateQuantity(itemId, newQuantity);
   }
 
   void removeItem(String itemId) {
-    setState(() {
-      cartItems.removeWhere((item) => item.id == itemId);
-    });
+    final cartProvider = Provider.of<CartProvider>(context, listen: false);
+    cartProvider.removeItem(itemId);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final isLoggedIn = widget.isLoggedIn;
+    final isLoggedIn = context.watch<AuthProvider>().isLoggedIn;
   
   if (!isLoggedIn) {
     return Scaffold(
@@ -140,7 +84,8 @@ class _CartScreenState extends State<CartScreen> {
                       onSignInSuccess: () {
                         // After successful sign in, go back to cart
                         Navigator.pop(context);
-                        widget.onLogin?.call();
+                        final authProvider = Provider.of<AuthProvider>(context, listen: false);
+                        authProvider.login();
                       },
                     ),
                   ),
@@ -205,28 +150,77 @@ class _CartScreenState extends State<CartScreen> {
   }
 
   Widget _buildCartContent(AppLocalizations l10n) {
-    return Column(
-      children: [
-        Expanded(
-          child: ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: cartItems.length,
-            itemBuilder: (context, index) {
-              final cartItem = cartItems[index];
-              return CartItemCard(
-                cartItem: cartItem,
-                onQuantityChanged: (newQuantity) {
-                  updateQuantity(cartItem.id, newQuantity);
+    return Consumer<CartProvider>(
+      builder: (context, cart, child) {
+        return Column(
+          children: [
+            // Restaurant info header
+            if (cart.hasItems)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                margin: const EdgeInsets.only(bottom: 16),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.restaurant,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'Order from ${cart.currentRestaurantName}',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () {
+                        _showClearCartConfirmation(context);
+                      },
+                      icon: Icon(
+                        Icons.clear_all,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            
+            // Cart items with scrolling
+            Expanded(
+              child: ListView.builder(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                itemCount: cart.items.length,
+                itemBuilder: (context, index) {
+                  final cartItem = cart.items[index];
+                  return CartItemCard(
+                    cartItem: cartItem,
+                    onQuantityChanged: (quantity) {
+                      cart.updateQuantity(cartItem.id, quantity);
+                    },
+                    onRemove: () {
+                      cart.removeItem(cartItem.id);
+                    },
+                  );
                 },
-                onRemove: () {
-                  removeItem(cartItem.id);
-                },
-              );
-            },
-          ),
-        ),
-        _buildOrderSummary(l10n),
-      ],
+              ),
+            ),
+            
+            // Order summary
+            _buildOrderSummary(l10n),
+          ],
+        );
+      },
     );
   }
 
@@ -319,54 +313,49 @@ class _CartScreenState extends State<CartScreen> {
   }
 
   Widget _buildCheckoutButton(AppLocalizations l10n) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 10,
-            offset: const Offset(0, -2),
-          ),
-        ],
-      ),
-      child: SafeArea(
-        child: ElevatedButton(
-          onPressed: () {
+    return Consumer<CartProvider>(
+      builder: (context, cart, child) {
+        return AddToCartButton(
+          itemCount: cart.itemCount,
+          totalPrice: cart.total,
+          buttonText: 'Order',
+          onTap: () {
             Navigator.push(
               context,
               MaterialPageRoute(builder: (context) => const CheckoutScreen()),
             );
           },
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Theme.of(context).colorScheme.primary,
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
+        );
+      },
+    );
+  }
+
+  void _showClearCartConfirmation(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Clear Cart'),
+        content: const Text('Are you sure you want to clear your cart? This will remove all items.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                l10n.checkout,
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              final cart = Provider.of<CartProvider>(context, listen: false);
+              cart.clearCart();
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Cart cleared successfully'),
+                  duration: Duration(seconds: 2),
                 ),
-              ),
-              Text(
-                '\$${total.toStringAsFixed(2)}',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
+              );
+            },
+            child: const Text('Clear', style: TextStyle(color: Colors.red)),
           ),
-        ),
+        ],
       ),
     );
   }

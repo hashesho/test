@@ -9,11 +9,12 @@ import 'screens/splash_screen.dart';
 import 'screens/auth_popup.dart';
 import 'providers/cart_provider.dart';
 import 'providers/locale_provider.dart';
+import 'providers/auth_provider.dart';
 import 'l10n/app_localizations.dart';
 import 'screens/cart_screen.dart';
 
 void main() {
-  runApp(const SplashWrapper());
+  runApp(const MyApp());
 }
 
 class SplashWrapper extends StatelessWidget {
@@ -37,6 +38,7 @@ class MyApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider(create: (_) => CartProvider()),
         ChangeNotifierProvider(create: (_) => LocaleProvider()),
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
       ],
       child: Consumer<LocaleProvider>(
         builder: (context, localeProvider, child) {
@@ -87,41 +89,35 @@ class AuthWrapper extends StatefulWidget {
 }
 
 class _AuthWrapperState extends State<AuthWrapper> {
-  bool _isLoggedIn = false;
-  
-  static _AuthWrapperState? of(BuildContext context) {
-    return context.findAncestorStateOfType<_AuthWrapperState>();
-  }
-  
-  void _handleLogin() {
-    setState(() {
-      _isLoggedIn = true;
-    });
-  }
-  
-  void _handleLogout() {
-    setState(() {
-      _isLoggedIn = false;
-    });
-  }
+  bool _hasShownAuthPopup = false;
   
   @override
   void initState() {
     super.initState();
-    // Show auth popup after app loads
-    Future.delayed(const Duration(milliseconds: 1000), () async {
-      if (mounted) {
+    // Show auth popup after a short delay if user is not logged in
+    _showAuthPopupIfNeeded();
+  }
+
+  void _showAuthPopupIfNeeded() async {
+    await Future.delayed(const Duration(milliseconds: 2000));
+    
+    if (mounted && !_hasShownAuthPopup) {
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      
+      // Show auth popup if user is not logged in
+      if (!authProvider.isLoggedIn) {
+        _hasShownAuthPopup = true;
         final result = await showDialog<bool>(
           context: context,
-          barrierDismissible: false,
+          barrierDismissible: true,
           builder: (context) => const AuthPopup(),
         );
         
         if (result == true && mounted) {
-          _handleLogin(); // Use the login handler instead of direct setState
+          authProvider.login();
         }
       }
-    });
+    }
   }
 
   @override
@@ -130,43 +126,19 @@ class _AuthWrapperState extends State<AuthWrapper> {
       textDirection: context.watch<LocaleProvider>().isArabic() 
           ? TextDirection.rtl 
           : TextDirection.ltr,
-      child: Builder(
-        builder: (context) {
-          return MainScreen(
-            isLoggedIn: _isLoggedIn,
-            onLogin: _handleLogin,
-            onLogout: _handleLogout,
-          );
+      child: Consumer<AuthProvider>(
+        builder: (context, authProvider, child) {
+          // Always show MainScreen, let it handle the auth state
+          return const MainScreen();
         },
       ),
     );
   }
 }
 
-// Public class to access authentication state
-class AuthState {
-  static bool isLoggedIn(BuildContext context) {
-    final authState = context.findAncestorStateOfType<_AuthWrapperState>();
-    return authState?._isLoggedIn ?? false;
-  }
-  
-  static void login(BuildContext context) {
-    final authState = context.findAncestorStateOfType<_AuthWrapperState>();
-    authState?._handleLogin();
-  }
-  
-  static void logout(BuildContext context) {
-    final authState = context.findAncestorStateOfType<_AuthWrapperState>();
-    authState?._handleLogout();
-  }
-}
-
 class MainScreen extends StatefulWidget {
   final int initialTabIndex;
-  final bool isLoggedIn;
-  final VoidCallback? onLogin;
-  final VoidCallback? onLogout;
-  const MainScreen({super.key, this.initialTabIndex = 0, this.isLoggedIn = false, this.onLogin, this.onLogout});
+  const MainScreen({super.key, this.initialTabIndex = 0});
 
   @override
   State<MainScreen> createState() => _MainScreenState();
@@ -182,32 +154,35 @@ class _MainScreenState extends State<MainScreen> {
   }
   
   List<Widget> _getScreens() {
-    if (widget.isLoggedIn) {
+    final isLoggedIn = context.watch<AuthProvider>().isLoggedIn;
+    
+    if (isLoggedIn) {
       return [
-        HomeScreen(isLoggedIn: true, onLogin: widget.onLogin),
+        const HomeScreen(),
         const ExploreScreen(),
-        ProfileScreen(isLoggedIn: true, onLogout: _handleLogout),
+        const ProfileScreen(),
       ];
     } else {
       return [
-        HomeScreen(isLoggedIn: false, onLogin: widget.onLogin),
+        const HomeScreen(),
         const ExploreScreen(),
-        ProfileScreen(isLoggedIn: false, onLogout: _handleLogout),
+        const ProfileScreen(),
       ];
     }
   }
   
   void _handleLogout() {
-    if (widget.onLogout != null) {
-      widget.onLogout!();
-      setState(() {
-        _currentIndex = 0; // Go to home tab after logout
-      });
-    }
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    authProvider.logout();
+    setState(() {
+      _currentIndex = 0; // Go to home tab after logout
+    });
   }
   
   List<BottomNavigationBarItem> _getBottomNavItems(AppLocalizations? l10n) {
-    if (widget.isLoggedIn) {
+    final isLoggedIn = context.watch<AuthProvider>().isLoggedIn;
+    
+    if (isLoggedIn) {
       return [
         BottomNavigationBarItem(
           icon: const Icon(Icons.home_outlined),
@@ -268,7 +243,8 @@ class _MainScreenState extends State<MainScreen> {
         child: BottomNavigationBar(
           currentIndex: _currentIndex,
           onTap: (index) async {
-            if (!widget.isLoggedIn && index == 2) {
+            final authProvider = Provider.of<AuthProvider>(context, listen: false);
+            if (!authProvider.isLoggedIn && index == 2) {
               // Show auth popup when guest clicks Sign In tab
               final result = await showDialog<bool>(
                 context: context,
@@ -278,12 +254,10 @@ class _MainScreenState extends State<MainScreen> {
               
               // If user successfully signed in, update state and go to home
               if (result == true) {
-                if (widget.onLogin != null) {
-                  widget.onLogin!(); // This will trigger AuthWrapper to set login state
-                  setState(() {
-                    _currentIndex = 0; // Go to home tab after sign-in
-                  });
-                }
+                authProvider.login();
+                setState(() {
+                  _currentIndex = 0; // Go to home tab after sign-in
+                });
               }
             } else {
               setState(() {

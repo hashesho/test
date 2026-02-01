@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
 import '../providers/locale_provider.dart';
+import '../providers/auth_provider.dart';
 import '../l10n/app_localizations.dart';
 import 'auth_popup.dart';
 import 'sign_in_screen.dart';
@@ -9,9 +10,7 @@ import 'sign_up_screen.dart';
 import '../main.dart';
 
 class ProfileScreen extends StatefulWidget {
-  final bool isLoggedIn;
-  final VoidCallback? onLogout;
-  const ProfileScreen({super.key, this.isLoggedIn = false, this.onLogout});
+  const ProfileScreen({super.key});
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -33,7 +32,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           TextButton(
             onPressed: () {
               Navigator.of(context).pop();
-              widget.onLogout!();
+              final authProvider = Provider.of<AuthProvider>(context, listen: false);
+              authProvider.logout();
             },
             child: const Text('Sign Out'),
           ),
@@ -46,7 +46,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final localeProvider = Provider.of<LocaleProvider>(context);
-    print('ProfileScreen build: widget.isLoggedIn = ${widget.isLoggedIn}');
+    final isLoggedIn = context.watch<AuthProvider>().isLoggedIn;
+    print('ProfileScreen build: isLoggedIn = $isLoggedIn');
     
     return Scaffold(
       body: SafeArea(
@@ -58,7 +59,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               _buildHeader(l10n),
               const SizedBox(height: 30),
               _buildProfileCard(context, l10n),
-              if (widget.isLoggedIn) ...[
+              if (isLoggedIn) ...[
                 const SizedBox(height: 30),
                 _buildStatsSection(context, l10n),
                 const SizedBox(height: 30),
@@ -74,6 +75,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildHeader(AppLocalizations l10n) {
+    final isLoggedIn = context.watch<AuthProvider>().isLoggedIn;
+    
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -84,12 +87,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             fontWeight: FontWeight.bold,
           ),
         ),
-        if (widget.isLoggedIn)
+        if (isLoggedIn)
           IconButton(
             onPressed: () {
-              if (widget.onLogout != null) {
-                widget.onLogout!();
-              }
+              _showLogoutConfirmation();
             },
             icon: Icon(
               Icons.logout,
@@ -115,7 +116,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildProfileCard(BuildContext context, AppLocalizations l10n) {
-    if (widget.isLoggedIn) {
+    final isLoggedIn = context.watch<AuthProvider>().isLoggedIn;
+    
+    if (isLoggedIn) {
       return Container(
         width: double.infinity,
         padding: const EdgeInsets.all(24),
@@ -435,6 +438,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildSettingsSection(BuildContext context, LocaleProvider localeProvider, AppLocalizations l10n) {
+    final isLoggedIn = context.watch<AuthProvider>().isLoggedIn;
+    
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -535,15 +540,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
         const SizedBox(height: 16),
         
         // Sign Out Button (only shows when logged in)
-        if (widget.isLoggedIn)
+        if (isLoggedIn)
           Container(
             width: double.infinity,
             child: ElevatedButton(
-              onPressed: widget.isLoggedIn && widget.onLogout != null 
-                  ? () {
-                      _showLogoutConfirmation();
-                    }
-                  : null,
+              onPressed: () {
+                _showLogoutConfirmation();
+              },
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.red,
                 foregroundColor: Colors.white,

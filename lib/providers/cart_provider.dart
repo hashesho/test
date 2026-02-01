@@ -1,12 +1,19 @@
 import 'package:flutter/foundation.dart';
 import '../models/cart_item.dart';
 import '../models/food_item.dart';
+import '../models/restaurant.dart';
 import '../config/cart_config.dart';
 
 class CartProvider extends ChangeNotifier {
   final List<CartItem> _items = [];
+  String? _currentRestaurantId;
+  String? _currentRestaurantName;
 
   List<CartItem> get items => List.unmodifiable(_items);
+  
+  String? get currentRestaurantId => _currentRestaurantId;
+  String? get currentRestaurantName => _currentRestaurantName;
+  bool get hasItems => _items.isNotEmpty;
 
   int get itemCount => _items.fold(0, (sum, item) => sum + item.quantity);
 
@@ -20,7 +27,25 @@ class CartProvider extends ChangeNotifier {
 
   double get total => subtotal + deliveryFee + tax;
 
-  void addItem(FoodItem foodItem, {int quantity = 1, List<String> selectedOptions = const [], String specialInstructions = ''}) {
+  bool canAddItemFromRestaurant(String restaurantId, String restaurantName) {
+    if (_items.isEmpty) {
+      return true; // Can add from any restaurant if cart is empty
+    }
+    return _currentRestaurantId == restaurantId;
+  }
+
+  void addItem(FoodItem foodItem, String restaurantId, String restaurantName, {int quantity = 1, List<String> selectedOptions = const [], String specialInstructions = ''}) {
+    // Check if we can add items from this restaurant
+    if (!canAddItemFromRestaurant(restaurantId, restaurantName)) {
+      throw Exception('Cannot add items from multiple restaurants. Please clear your cart first.');
+    }
+
+    // Set current restaurant if cart is empty
+    if (_items.isEmpty) {
+      _currentRestaurantId = restaurantId;
+      _currentRestaurantName = restaurantName;
+    }
+
     final existingItemIndex = _items.indexWhere(
       (item) => item.foodItem.id == foodItem.id,
     );
@@ -65,6 +90,8 @@ class CartProvider extends ChangeNotifier {
 
   void clearCart() {
     _items.clear();
+    _currentRestaurantId = null;
+    _currentRestaurantName = null;
     notifyListeners();
   }
 

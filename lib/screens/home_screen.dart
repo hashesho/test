@@ -10,14 +10,14 @@ import '../widgets/search_bar.dart';
 import '../widgets/promotion_banner.dart';
 import '../widgets/language_switcher.dart';
 import '../providers/locale_provider.dart';
+import '../providers/auth_provider.dart';
+import '../providers/cart_provider.dart';
 import '../l10n/app_localizations.dart';
 import 'restaurant_screen.dart';
 import 'cart_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  final bool isLoggedIn;
-  final VoidCallback? onLogin;
-  const HomeScreen({super.key, this.isLoggedIn = false, this.onLogin});
+  const HomeScreen({super.key});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -176,6 +176,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final localeProvider = Provider.of<LocaleProvider>(context);
+    final isLoggedIn = context.watch<AuthProvider>().isLoggedIn;
 
     if (!categoriesList.contains(selectedCategory)) {
       selectedCategory = categoriesList.first;
@@ -303,7 +304,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(width: 8),
             // Cart button - only show when logged in
-            if (widget.isLoggedIn)
+            if (context.watch<AuthProvider>().isLoggedIn)
               Stack(
                 children: [
                   IconButton(
@@ -328,14 +329,18 @@ class _HomeScreenState extends State<HomeScreen> {
                         color: Colors.red,
                         borderRadius: BorderRadius.circular(9),
                       ),
-                      child: const Center(
-                        child: Text(
-                          '3',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
+                      child: Center(
+                        child: Consumer<CartProvider>(
+                          builder: (context, cart, child) {
+                            return Text(
+                              cart.itemCount.toString(),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            );
+                          },
                         ),
                       ),
                     ),
@@ -423,8 +428,6 @@ class _HomeScreenState extends State<HomeScreen> {
               MaterialPageRoute(
                 builder: (context) => RestaurantScreen(
                   restaurant: restaurant,
-                  isLoggedIn: widget.isLoggedIn,
-                  onLogin: widget.onLogin,
                 ),
               ),
             );

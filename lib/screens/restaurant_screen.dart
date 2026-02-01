@@ -10,6 +10,7 @@ import '../widgets/food_item_card.dart';
 import '../widgets/add_to_cart_button.dart';
 import '../providers/locale_provider.dart';
 import '../providers/cart_provider.dart';
+import '../providers/auth_provider.dart';
 import '../l10n/app_localizations.dart';
 import 'cart_screen.dart';
 import 'sign_in_screen.dart';
@@ -18,14 +19,10 @@ import '../config/cart_config.dart';
 
 class RestaurantScreen extends StatefulWidget {
   final Restaurant restaurant;
-  final bool isLoggedIn;
-  final VoidCallback? onLogin;
 
   const RestaurantScreen({
     super.key,
     required this.restaurant,
-    this.isLoggedIn = false,
-    this.onLogin,
   });
 
   @override
@@ -258,22 +255,49 @@ class _RestaurantScreenState extends State<RestaurantScreen>
                       // Show food item details
                     },
                     onAddToCart: () {
-                      final isLoggedIn = widget.isLoggedIn;
+                      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+                      final isLoggedIn = authProvider.isLoggedIn;
                       
                       if (isLoggedIn) {
                         final cart = Provider.of<CartProvider>(context, listen: false);
-                        cart.addItem(
-                          foodItem,
-                          quantity: 1,
-                          selectedOptions: [],
-                          specialInstructions: '',
-                        );
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('${foodItem.name} ${CartConfig.itemAddedMessage}'),
-                            duration: CartConfig.snackBarDuration,
-                          ),
-                        );
+                        
+                        // Check if we can add items from this restaurant
+                        if (!cart.canAddItemFromRestaurant(widget.restaurant.id, widget.restaurant.name)) {
+                          // Show error message for multiple restaurants
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Cannot add items from multiple restaurants. Your cart contains items from ${cart.currentRestaurantName}. Please clear your cart first.'),
+                              duration: const Duration(seconds: 3),
+                              backgroundColor: Colors.red,
+                            ),
+                          );
+                          return;
+                        }
+                        
+                        try {
+                          cart.addItem(
+                            foodItem,
+                            widget.restaurant.id,
+                            widget.restaurant.name,
+                            quantity: 1,
+                            selectedOptions: [],
+                            specialInstructions: '',
+                          );
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('${foodItem.name} ${CartConfig.itemAddedMessage}'),
+                              duration: CartConfig.snackBarDuration,
+                            ),
+                          );
+                        } catch (e) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(e.toString()),
+                              duration: const Duration(seconds: 3),
+                              backgroundColor: Colors.red,
+                            ),
+                          );
+                        }
                       } else {
                         showDialog(
                           context: context,
@@ -294,8 +318,8 @@ class _RestaurantScreenState extends State<RestaurantScreen>
                                       builder: (context) => SignInScreen(
                                         onSignInSuccess: () {
                                           Navigator.pop(context);
-                                          // Update authentication state
-                                          widget.onLogin?.call();
+                                          final authProvider = Provider.of<AuthProvider>(context, listen: false);
+                                          authProvider.login();
                                         },
                                       ),
                                     ),
@@ -316,27 +340,24 @@ class _RestaurantScreenState extends State<RestaurantScreen>
           ),
         ],
       ),
-      floatingActionButton: widget.isLoggedIn
-          ? Consumer<CartProvider>(
-              builder: (context, cart, child) {
-                return AddToCartButton(
-                  itemCount: cart.itemCount,
-                  totalPrice: cart.subtotal,
-                  isLoggedIn: widget.isLoggedIn,
-                  onLogin: widget.onLogin,
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (context) => CartScreen(
-                        isLoggedIn: widget.isLoggedIn,
-                        onLogin: widget.onLogin,
-                      )),
-                    );
-                  },
-                );
-              },
-            )
-          : null,
+      floatingActionButton: Builder(
+        builder: (context) {
+          return Consumer<CartProvider>(
+            builder: (context, cart, child) {
+              return AddToCartButton(
+                itemCount: cart.itemCount,
+                totalPrice: cart.subtotal,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const CartScreen()),
+                  );
+                },
+              );
+            },
+          );
+        },
+      ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
     );
   }
@@ -939,7 +960,7 @@ class _RestaurantScreenState extends State<RestaurantScreen>
 
   // NEW: Function to open Google Maps
   Future<void> _openGoogleMaps() async {
-    final String mapsUrl = 'https://www.google.com/maps/search/?api=1&query=$restaurantLatitude,$restaurantLongitude';
+    final String mapsUrl = 'https://www.google.com/maps/search/?api=1&query=${widget.restaurant.address}';
     final Uri mapsUri = Uri.parse(mapsUrl);
     
     if (await canLaunchUrl(mapsUri)) {
@@ -947,7 +968,7 @@ class _RestaurantScreenState extends State<RestaurantScreen>
     } else {
       // Show error snackbar
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+        const SnackBar(
           content: Text('Cannot open Google Maps'),
           backgroundColor: Colors.red,
         ),
