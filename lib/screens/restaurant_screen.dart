@@ -8,9 +8,11 @@ import '../models/food_item.dart';
 import '../models/cart_item.dart';
 import '../widgets/food_item_card.dart';
 import '../widgets/add_to_cart_button.dart';
+import '../widgets/simple_rating_button.dart';
 import '../providers/locale_provider.dart';
 import '../providers/cart_provider.dart';
 import '../providers/auth_provider.dart';
+import '../providers/rating_provider.dart';
 import '../l10n/app_localizations.dart';
 import 'cart_screen.dart';
 import 'sign_in_screen.dart';
@@ -201,6 +203,11 @@ class _RestaurantScreenState extends State<RestaurantScreen>
   void initState() {
     super.initState();
     _tabController = TabController(length: categories.length, vsync: this);
+    
+    // Initialize RatingProvider
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Provider.of<RatingProvider>(context, listen: false).loadRatings();
+    });
   }
 
   @override
@@ -406,6 +413,10 @@ class _RestaurantScreenState extends State<RestaurantScreen>
             child: const Icon(Icons.favorite_border, color: Colors.black),
           ),
         ),
+        SimpleRatingButton(
+          restaurantId: widget.restaurant.id,
+          restaurantName: widget.restaurant.name,
+        ),
       ],
       flexibleSpace: FlexibleSpaceBar(
         background: CachedNetworkImage(
@@ -434,108 +445,51 @@ class _RestaurantScreenState extends State<RestaurantScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      widget.restaurant.name,
-                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      widget.restaurant.description,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Colors.grey[600],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.star,
-                          color: Theme.of(context).colorScheme.primary,
-                          size: 20,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          widget.restaurant.rating.toString(),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          '(${widget.restaurant.rating.toString().split('.')[1]}k+)',
-                          style: TextStyle(
-                            color: Colors.grey[600],
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: widget.restaurant.isOpen
-                                ? Colors.green.withOpacity(0.1)
-                                : Colors.red.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            widget.restaurant.isOpen ? l10n.open : l10n.closed,
-                            style: TextStyle(
-                              color: widget.restaurant.isOpen
-                                  ? Colors.green
-                                  : Colors.red,
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                width: 80,
-                height: 80,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.1),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: CachedNetworkImage(
-                    imageUrl: widget.restaurant.imageUrl,
-                    fit: BoxFit.cover,
-                    placeholder: (context, url) => Container(
-                      color: Colors.grey[300],
-                      child: const Center(
-                        child: CircularProgressIndicator(),
-                      ),
-                    ),
-                    errorWidget: (context, url, error) => Container(
-                      color: Colors.grey[300],
-                      child: const Icon(Icons.restaurant),
+          Text(
+            widget.restaurant.name,
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            widget.restaurant.description,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Colors.grey[600],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Consumer<RatingProvider>(
+            builder: (context, ratingProvider, child) {
+              final avgRating = ratingProvider.getRestaurantRating(widget.restaurant.id);
+              final ratingCount = ratingProvider.getRatingCount(widget.restaurant.id);
+              final displayRating = avgRating > 0 ? avgRating : widget.restaurant.rating;
+              final displayCount = ratingCount > 0 ? ratingCount : 100;
+              
+              return Row(
+                children: [
+                  Icon(
+                    Icons.star,
+                    color: Theme.of(context).colorScheme.primary,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    displayRating.toStringAsFixed(1),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
-                ),
-              ),
-            ],
+                  const SizedBox(width: 8),
+                  Text(
+                    '($displayCount ratings)',
+                    style: TextStyle(
+                      color: Colors.grey[600],
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 16),
           Row(

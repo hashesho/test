@@ -12,6 +12,7 @@ import '../widgets/language_switcher.dart';
 import '../providers/locale_provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/cart_provider.dart';
+import '../providers/rating_provider.dart';
 import '../l10n/app_localizations.dart';
 import 'restaurant_screen.dart';
 import 'cart_screen.dart';
@@ -38,6 +39,16 @@ class _HomeScreenState extends State<HomeScreen> {
   List<String> get categoriesList {
     final localeProvider = Provider.of<LocaleProvider>(context, listen: false);
     return localeProvider.isArabic() ? categoriesAr : categories;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    
+    // Initialize RatingProvider
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Provider.of<RatingProvider>(context, listen: false).loadRatings();
+    });
   }
 
   final List<Restaurant> restaurants = [

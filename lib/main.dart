@@ -10,6 +10,7 @@ import 'screens/auth_popup.dart';
 import 'providers/cart_provider.dart';
 import 'providers/locale_provider.dart';
 import 'providers/auth_provider.dart';
+import 'providers/rating_provider.dart';
 import 'l10n/app_localizations.dart';
 import 'screens/cart_screen.dart';
 
@@ -39,6 +40,7 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => CartProvider()),
         ChangeNotifierProvider(create: (_) => LocaleProvider()),
         ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(create: (_) => RatingProvider()),
       ],
       child: Consumer<LocaleProvider>(
         builder: (context, localeProvider, child) {

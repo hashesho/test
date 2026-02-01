@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:provider/provider.dart';
 import '../models/restaurant.dart';
+import '../providers/rating_provider.dart';
 
 class RestaurantCard extends StatelessWidget {
   final Restaurant restaurant;
@@ -76,29 +78,38 @@ class RestaurantCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        _buildInfoItem(
-                          Icons.star,
-                          restaurant.rating.toString(),
-                          'Rating',
-                          Theme.of(context).colorScheme.primary,
-                        ),
-                        const SizedBox(width: 16),
-                        _buildInfoItem(
-                          Icons.access_time,
-                          '${restaurant.deliveryTime} min',
-                          'Delivery',
-                          Theme.of(context).colorScheme.primary,
-                        ),
-                        const SizedBox(width: 16),
-                        _buildInfoItem(
-                          Icons.delivery_dining,
-                          '\$${restaurant.deliveryFee.toStringAsFixed(2)}',
-                          'Fee',
-                          Theme.of(context).colorScheme.primary,
-                        ),
-                      ],
+                    Consumer<RatingProvider>(
+                      builder: (context, ratingProvider, child) {
+                        final avgRating = ratingProvider.getRestaurantRating(restaurant.id);
+                        final ratingCount = ratingProvider.getRatingCount(restaurant.id);
+                        final displayRating = avgRating > 0 ? avgRating : restaurant.rating;
+                        final displayCount = ratingCount > 0 ? ratingCount : 100;
+                        
+                        return Row(
+                          children: [
+                            _buildInfoItem(
+                              Icons.star,
+                              displayRating.toStringAsFixed(1),
+                              'Rating ($displayCount)',
+                              Theme.of(context).colorScheme.primary,
+                            ),
+                            const SizedBox(width: 16),
+                            _buildInfoItem(
+                              Icons.access_time,
+                              '${restaurant.deliveryTime} min',
+                              'Delivery',
+                              Theme.of(context).colorScheme.primary,
+                            ),
+                            const SizedBox(width: 16),
+                            _buildInfoItem(
+                              Icons.delivery_dining,
+                              '\$${restaurant.deliveryFee.toStringAsFixed(2)}',
+                              'Fee',
+                              Theme.of(context).colorScheme.primary,
+                            ),
+                          ],
+                        );
+                      },
                     ),
                   ],
                 ),
@@ -138,35 +149,42 @@ class RestaurantCard extends StatelessWidget {
             ),
           ),
         ),
-        Positioned(
-          top: 12,
-          right: 12,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: Colors.black.withOpacity(0.7),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.star,
-                  color: Colors.white,
-                  size: 16,
+        Consumer<RatingProvider>(
+          builder: (context, ratingProvider, child) {
+            final avgRating = ratingProvider.getRestaurantRating(restaurant.id);
+            final displayRating = avgRating > 0 ? avgRating : restaurant.rating;
+            
+            return Positioned(
+              top: 12,
+              right: 12,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.black.withOpacity(0.7),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                const SizedBox(width: 4),
-                Text(
-                  restaurant.rating.toString(),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12,
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.star,
+                      color: Colors.white,
+                      size: 16,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      displayRating.toStringAsFixed(1),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
+              ),
+            );
+          },
         ),
         if (!restaurant.isOpen)
           Positioned.fill(
