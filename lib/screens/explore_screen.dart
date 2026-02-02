@@ -55,9 +55,14 @@ class _ExploreScreenState extends State<ExploreScreen> {
       deliveryTime: 30,
       deliveryFee: 2.99,
       cuisine: 'Italian',
-      address: '123 Main St, City',
+      address: '123 Main St, Al-Hasakah',
       isOpen: true,
       categories: ['Pizza', 'Italian'],
+      facebookUrl: 'https://facebook.com/pizzapalace',
+      instagramUrl: 'https://instagram.com/pizzapalace',
+      phone: '+9631122334455',
+      latitude: 36.5046, // Al-Hasakah, Syria
+      longitude: 40.7465,
     ),
     Restaurant(
       id: '2',
@@ -69,9 +74,14 @@ class _ExploreScreenState extends State<ExploreScreen> {
       deliveryTime: 25,
       deliveryFee: 1.99,
       cuisine: 'American',
-      address: '456 Oak Ave, City',
+      address: '456 Oak Ave, Al-Hasakah',
       isOpen: true,
       categories: ['Burger', 'American'],
+      facebookUrl: 'https://facebook.com/burgerhouse',
+      instagramUrl: 'https://instagram.com/burgerhouse',
+      phone: '+9631122334466',
+      latitude: 36.5123, // Different area in Al-Hasakah
+      longitude: 40.7542,
     ),
     Restaurant(
       id: '3',
@@ -86,6 +96,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
       address: '789 Pine St, City',
       isOpen: true,
       categories: ['Sushi', 'Japanese'],
+      facebookUrl: 'https://facebook.com/sushimaster',
+      instagramUrl: 'https://instagram.com/sushimaster',
+      phone: '+9631122334477',
     ),
     Restaurant(
       id: '4',
@@ -100,6 +113,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
       address: '321 Elm St, City',
       isOpen: false,
       categories: ['Chinese'],
+      facebookUrl: 'https://facebook.com/dragonwok',
+      instagramUrl: 'https://instagram.com/dragonwok',
+      phone: '+9631122334488',
     ),
     Restaurant(
       id: '5',
@@ -114,6 +130,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
       address: '555 Maple St, City',
       isOpen: true,
       categories: ['Mexican'],
+      facebookUrl: 'https://facebook.com/tacofiesta',
+      instagramUrl: 'https://instagram.com/tacofiesta',
+      phone: '+9631122334499',
     ),
   ];
 
@@ -131,6 +150,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
       address: '123 الشارع الرئيسي، المدينة',
       isOpen: true,
       categories: ['بيتزا', 'إيطالي'],
+      facebookUrl: 'https://facebook.com/pizzapalace',
+      instagramUrl: 'https://instagram.com/pizzapalace',
+      phone: '+9631122334455',
     ),
     Restaurant(
       id: '2',
@@ -145,6 +167,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
       address: '456 شارع أوك، المدينة',
       isOpen: true,
       categories: ['برجر', 'أمريكي'],
+      facebookUrl: 'https://facebook.com/burgerhouse',
+      instagramUrl: 'https://instagram.com/burgerhouse',
+      phone: '+9631122334466',
     ),
     Restaurant(
       id: '3',
@@ -159,6 +184,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
       address: '789 شارع باين، المدينة',
       isOpen: true,
       categories: ['سوشي', 'ياباني'],
+      facebookUrl: 'https://facebook.com/sushimaster',
+      instagramUrl: 'https://instagram.com/sushimaster',
+      phone: '+9631122334477',
     ),
     Restaurant(
       id: '4',
@@ -173,6 +201,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
       address: '321 شارع إلم، المدينة',
       isOpen: false,
       categories: ['صيني'],
+      facebookUrl: 'https://facebook.com/dragonwok',
+      instagramUrl: 'https://instagram.com/dragonwok',
+      phone: '+9631122334488',
     ),
     Restaurant(
       id: '5',
@@ -187,6 +218,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
       address: '555 شارع مابل، المدينة',
       isOpen: true,
       categories: ['مكسيكي'],
+      facebookUrl: 'https://facebook.com/tacofiesta',
+      instagramUrl: 'https://instagram.com/tacofiesta',
+      phone: '+9631122334499',
     ),
   ];
 
@@ -197,7 +231,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   List<Restaurant> get filteredRestaurants {
     var filtered = restaurantsList.where((restaurant) => 
-      restaurant.categories.contains(selectedCategory)
+      selectedCategory == 'All' || restaurant.categories.contains(selectedCategory)
     ).toList();
 
     switch (selectedSort) {

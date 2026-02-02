@@ -26,6 +26,45 @@ class AppLocalizations {
   String get onYourFirstOrder => locale.languageCode == 'ar' ? 'على طلبك الأول' : 'On your first order';
   String get orderNow => locale.languageCode == 'ar' ? 'اطلب الآن' : 'Order Now';
 
+  // Address Related
+  String get addNewAddress => locale.languageCode == 'ar' ? 'إضافة عنوان جديد' : 'Add New Address';
+  String get noAddressesYet => locale.languageCode == 'ar' ? 'لا توجد عناوين بعد' : 'No Addresses Yet';
+  String get addFirstAddressToContinue => locale.languageCode == 'ar' ? 'أضف عنوانك الأول للمتابعة' : 'Add your first address to continue';
+  String get addressDetails => locale.languageCode == 'ar' ? 'تفاصيل العنوان' : 'Address Details';
+  String get addressNickname => locale.languageCode == 'ar' ? 'لقب العنوان' : 'Address Nickname';
+  String get addressNicknameHint => locale.languageCode == 'ar' ? 'مثال: المنزل، العمل، بيت الأم' : 'e.g., Home, Work, Mom\'s House';
+  String get city => locale.languageCode == 'ar' ? 'المدينة' : 'City';
+  String get cityHint => locale.languageCode == 'ar' ? 'مثال: نيويورك، لوس أنجلوس' : 'e.g., New York, Los Angeles';
+  String get neighborhood => locale.languageCode == 'ar' ? 'الحي' : 'Neighborhood';
+  String get neighborhoodHint => locale.languageCode == 'ar' ? 'مثال: مانهاتن، بروكلين' : 'e.g., Manhattan, Brooklyn';
+  String get streetAddress => locale.languageCode == 'ar' ? 'عنوان الشارع' : 'Street Address';
+  String get streetAddressHint => locale.languageCode == 'ar' ? 'مثال: 123 شارع الرئيسي، شقة 4ب' : 'e.g., 123 Main Street, Apt 4B';
+  String get notesOptional => locale.languageCode == 'ar' ? 'ملاحظات (اختياري)' : 'Notes (Optional)';
+  String get notesHint => locale.languageCode == 'ar' ? 'مثال: بالقرب من الحديقة، اسم المبنى، رقم الطابق' : 'e.g., Near the park, Building name, Floor number';
+  String get setAsDefaultAddress => locale.languageCode == 'ar' ? 'تعيين كعنوان افتراضي' : 'Set as default address';
+  String get updateAddress => locale.languageCode == 'ar' ? 'تحديث العنوان' : 'Update Address';
+  String get addAddress => locale.languageCode == 'ar' ? 'إضافة عنوان' : 'Add Address';
+  String get addressUpdatedSuccessfully => locale.languageCode == 'ar' ? 'تم تحديث العنوان بنجاح!' : 'Address updated successfully!';
+  String get addressAddedSuccessfully => locale.languageCode == 'ar' ? 'تم إضافة العنوان بنجاح!' : 'Address added successfully!';
+
+  // Authentication
+  String get welcomeToStackFood => locale.languageCode == 'ar' ? 'مرحباً بك في StackFood!' : 'Welcome to StackFood!';
+  String get signInOrCreateAccount => locale.languageCode == 'ar' ? 'سجل الدخول أو أنشئ حساباً للاستمتاع بالعروض الحصرية والدفع الأسرع.' : 'Sign in or create an account to enjoy exclusive offers and faster checkout.';
+  String get signIn => locale.languageCode == 'ar' ? 'تسجيل الدخول' : 'Sign In';
+  String get createAccount => locale.languageCode == 'ar' ? 'إنشاء حساب' : 'Create Account';
+  String get skipForNow => locale.languageCode == 'ar' ? 'تخطي لوقت الحالي' : 'Skip for now';
+  String get signInToContinue => locale.languageCode == 'ar' ? 'سجل الدخول لمتابعة حسابك' : 'Sign in to continue to your account';
+  String get email => locale.languageCode == 'ar' ? 'البريد الإلكتروني' : 'Email';
+  String get password => locale.languageCode == 'ar' ? 'كلمة المرور' : 'Password';
+  String get forgotPassword => locale.languageCode == 'ar' ? 'نسيت كلمة المرور؟' : 'Forgot password?';
+  String get dontHaveAccount => locale.languageCode == 'ar' ? 'ليس لديك حساب؟' : "Don't have an account?";
+  String get createAccountNow => locale.languageCode == 'ar' ? 'إنشاء حساب الآن' : 'Create account now';
+  String get googleSignIn => locale.languageCode == 'ar' ? 'تسجيل الدخول بحساب جوجل' : 'Sign in with Google';
+  String get facebookSignIn => locale.languageCode == 'ar' ? 'تسجيل الدخول بحساب فيسبوك' : 'Sign in with Facebook';
+  String get signOut => locale.languageCode == 'ar' ? 'تسجيل الخروج' : 'Sign Out';
+  String get signOutConfirmation => locale.languageCode == 'ar' ? 'هل أنت متأكد أنك تريد تسجيل الخروج؟' : 'Are you sure you want to sign out?';
+  String get cancel => locale.languageCode == 'ar' ? 'إلغاء' : 'Cancel';
+
   // Categories
   String get all => locale.languageCode == 'ar' ? 'الكل' : 'All';
   String get pizza => locale.languageCode == 'ar' ? 'بيتزا' : 'Pizza';
@@ -63,7 +102,6 @@ class AppLocalizations {
   // Checkout
   String get checkout => locale.languageCode == 'ar' ? 'الدفع' : 'Checkout';
   String get deliveryAddress => locale.languageCode == 'ar' ? 'عنوان التوصيل' : 'Delivery Address';
-  String get addNewAddress => locale.languageCode == 'ar' ? 'إضافة عنوان جديد' : 'Add New Address';
   String get paymentMethod => locale.languageCode == 'ar' ? 'طريقة الدفع' : 'Payment Method';
   String get cashOnDelivery => locale.languageCode == 'ar' ? 'الدفع عند الاستلام' : 'Cash on Delivery';
   String get creditDebitCard => locale.languageCode == 'ar' ? 'بطاقة ائتمان/خصم' : 'Credit/Debit Card';
@@ -101,7 +139,6 @@ class AppLocalizations {
   String get privacy => locale.languageCode == 'ar' ? 'الخصوصية' : 'Privacy';
   String get helpSupport => locale.languageCode == 'ar' ? 'المساعدة والدعم' : 'Help & Support';
   String get about => locale.languageCode == 'ar' ? 'حول' : 'About';
-  String get signOut => locale.languageCode == 'ar' ? 'تسجيل الخروج' : 'Sign Out';
 
   // Bottom Navigation
   String get home => locale.languageCode == 'ar' ? 'الرئيسية' : 'Home';
@@ -112,7 +149,6 @@ class AppLocalizations {
   String get loading => locale.languageCode == 'ar' ? 'جاري التحميل...' : 'Loading...';
   String get error => locale.languageCode == 'ar' ? 'خطأ' : 'Error';
   String get retry => locale.languageCode == 'ar' ? 'إعادة المحاولة' : 'Retry';
-  String get cancel => locale.languageCode == 'ar' ? 'إلغاء' : 'Cancel';
   String get confirm => locale.languageCode == 'ar' ? 'تأكيد' : 'Confirm';
   String get save => locale.languageCode == 'ar' ? 'حفظ' : 'Save';
   String get edit => locale.languageCode == 'ar' ? 'تعديل' : 'Edit';

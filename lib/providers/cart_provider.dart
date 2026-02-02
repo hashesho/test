@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../models/cart_item.dart';
 import '../models/food_item.dart';
-import '../models/restaurant.dart';
 import '../config/cart_config.dart';
 
 class CartProvider extends ChangeNotifier {
@@ -23,9 +22,7 @@ class CartProvider extends ChangeNotifier {
 
   double get deliveryFee => CartConfig.defaultDeliveryFee;
 
-  double get tax => subtotal * CartConfig.defaultTaxRate;
-
-  double get total => subtotal + deliveryFee + tax;
+  double get total => subtotal + deliveryFee;
 
   bool canAddItemFromRestaurant(String restaurantId, String restaurantName) {
     if (_items.isEmpty) {

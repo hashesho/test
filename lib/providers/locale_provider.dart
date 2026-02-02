@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter/foundation.dart';
 
 class LocaleProvider extends ChangeNotifier {
   static const String _localeKey = 'locale';
@@ -14,8 +15,27 @@ class LocaleProvider extends ChangeNotifier {
 
   Future<void> _loadLocale() async {
     final prefs = await SharedPreferences.getInstance();
-    final languageCode = prefs.getString(_localeKey) ?? 'en';
-    _locale = Locale(languageCode);
+    final savedLanguageCode = prefs.getString(_localeKey);
+    
+    if (savedLanguageCode != null) {
+      // Use saved preference
+      _locale = Locale(savedLanguageCode);
+    } else {
+      // Detect system language on first launch
+      final systemLocale = WidgetsBinding.instance.platformDispatcher.locale;
+      final systemLanguageCode = systemLocale.languageCode.toLowerCase();
+      
+      // Check if system language is Arabic
+      if (systemLanguageCode.startsWith('ar')) {
+        _locale = const Locale('ar');
+      } else {
+        _locale = const Locale('en');
+      }
+      
+      // Save the detected locale
+      await prefs.setString(_localeKey, _locale.languageCode);
+    }
+    
     notifyListeners();
   }
 

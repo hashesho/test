@@ -32,9 +32,7 @@ class _CartScreenState extends State<CartScreen> {
 
   double get deliveryFee => CartConfig.defaultDeliveryFee;
 
-  double get tax => subtotal * CartConfig.defaultTaxRate;
-
-  double get total => subtotal + deliveryFee + tax;
+  double get total => subtotal + deliveryFee;
 
   void updateQuantity(String itemId, int newQuantity) {
     final cartProvider = Provider.of<CartProvider>(context, listen: false);
@@ -247,13 +245,12 @@ class _CartScreenState extends State<CartScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          _buildSummaryRow(l10n.subtotal, '\$${subtotal.toStringAsFixed(2)}'),
-          _buildSummaryRow(l10n.deliveryFee, '\$${deliveryFee.toStringAsFixed(2)}'),
-          _buildSummaryRow(l10n.tax, '\$${tax.toStringAsFixed(2)}'),
+          _buildSummaryRow(l10n.subtotal, '${subtotal.toStringAsFixed(0)} SYP'),
+          _buildSummaryRow(l10n.deliveryFee, '${deliveryFee.toStringAsFixed(0)} SYP'),
           const Divider(),
           _buildSummaryRow(
             l10n.total,
-            '\$${total.toStringAsFixed(2)}',
+            '${total.toStringAsFixed(0)} SYP',
             isBold: true,
           ),
           const SizedBox(height: 16),

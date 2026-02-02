@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+import 'package:geolocator/geolocator.dart';
 import '../models/restaurant.dart';
 import '../models/food_item.dart';
 import '../models/cart_item.dart';
@@ -35,10 +38,17 @@ class _RestaurantScreenState extends State<RestaurantScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   String selectedCategory = 'All';
+  
+  // Location and distance variables
+  Position? _userPosition;
+  double _distance = 0.0;
+  bool _isLoadingDistance = false;
+  String _graphhopperApiKey = '58778fe3-309f-4182-b039-d7d7ac1e9a11';
+  
   final String restaurantPhone = '+1 (234) 567-8900';
-  final String restaurantAddress = '123 Food Street, New York, NY 10001';
-  final double restaurantLatitude = 40.7128; // NYC coordinates
-  final double restaurantLongitude = -74.0060;
+  final String restaurantAddress = '123 Food Street, Al-Hasakah, Syria';
+  final double restaurantLatitude = 36.5046; // Al-Hasakah, Syria coordinates
+  final double restaurantLongitude = 40.7465;
   final String restaurantOpeningHours = 'Mon-Sun: 9:00 AM - 11:00 PM';
   final List<FoodItem> foodItems = [
     FoodItem(
@@ -46,7 +56,7 @@ class _RestaurantScreenState extends State<RestaurantScreen>
       name: 'Margherita Pizza',
       description: 'Fresh tomatoes, mozzarella, basil',
       imageUrl: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=400',
-      price: 12.99,
+      price: 32475,
       category: 'Pizza',
       ingredients: ['Tomatoes', 'Mozzarella', 'Basil', 'Olive Oil'],
       allergens: ['Dairy', 'Gluten'],
@@ -63,7 +73,7 @@ class _RestaurantScreenState extends State<RestaurantScreen>
       name: 'Pepperoni Pizza',
       description: 'Pepperoni, mozzarella, tomato sauce',
       imageUrl: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=400',
-      price: 14.99,
+      price: 37475,
       category: 'Pizza',
       ingredients: ['Pepperoni', 'Mozzarella', 'Tomato Sauce', 'Dough'],
       allergens: ['Dairy', 'Gluten'],
@@ -80,7 +90,7 @@ class _RestaurantScreenState extends State<RestaurantScreen>
       name: 'Caesar Salad',
       description: 'Romaine lettuce, parmesan, croutons',
       imageUrl: 'https://images.unsplash.com/photo-1550304963-5e7f4b8c5c0e?w=400',
-      price: 8.99,
+      price: 22475,
       category: 'Salads',
       ingredients: ['Romaine Lettuce', 'Parmesan', 'Croutons', 'Caesar Dressing'],
       allergens: ['Dairy', 'Eggs', 'Fish'],
@@ -96,8 +106,8 @@ class _RestaurantScreenState extends State<RestaurantScreen>
       id: '4',
       name: 'Classic Burger',
       description: 'Beef patty, lettuce, tomato, onion',
-      imageUrl: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=400',
-      price: 10.99,
+      imageUrl: 'https://images.unsplash.com/photo-1568901346375-23c450c58cd?w=400',
+      price: 27475,
       category: 'Burgers',
       ingredients: ['Beef Patty', 'Lettuce', 'Tomato', 'Onion', 'Burger Bun'],
       allergens: ['Gluten', 'Eggs'],
@@ -117,7 +127,7 @@ class _RestaurantScreenState extends State<RestaurantScreen>
       name: 'بيتزا مارجريتا',
       description: 'طماطم طازجة، موزاريلا، ريحان',
       imageUrl: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=400',
-      price: 12.99,
+      price: 32475,
       category: 'بيتزا',
       ingredients: ['طماطم', 'موزاريلا', 'ريحان', 'زيت زيتون'],
       allergens: ['ألبان', 'جلوتين'],
@@ -134,7 +144,7 @@ class _RestaurantScreenState extends State<RestaurantScreen>
       name: 'بيتزا بيبروني',
       description: 'بيبروني، موزاريلا، صلصة طماطم',
       imageUrl: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=400',
-      price: 14.99,
+      price: 37475,
       category: 'بيتزا',
       ingredients: ['بيبروني', 'موزاريلا', 'صلصة طماطم', 'عجين'],
       allergens: ['ألبان', 'جلوتين'],
@@ -151,7 +161,7 @@ class _RestaurantScreenState extends State<RestaurantScreen>
       name: 'سلطة سيزر',
       description: 'خس روماني، بارميزان، كروتون',
       imageUrl: 'https://images.unsplash.com/photo-1550304963-5e7f4b8c5c0e?w=400',
-      price: 8.99,
+      price: 22475,
       category: 'سلطات',
       ingredients: ['خس روماني', 'بارميزان', 'كروتون', 'صلصة سيزر'],
       allergens: ['ألبان', 'بيض', 'سمك'],
@@ -167,8 +177,8 @@ class _RestaurantScreenState extends State<RestaurantScreen>
       id: '4',
       name: 'برجر كلاسيك',
       description: 'لحم بقري، خس، طماطم، بصل',
-      imageUrl: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=400',
-      price: 10.99,
+      imageUrl: 'https://images.unsplash.com/photo-1568901346375-23c450c58cd?w=400',
+      price: 27475,
       category: 'برجر',
       ingredients: ['لحم بقري', 'خس', 'طماطم', 'بصل', 'خبز برجر'],
       allergens: ['جلوتين', 'بيض'],
@@ -208,12 +218,99 @@ class _RestaurantScreenState extends State<RestaurantScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       Provider.of<RatingProvider>(context, listen: false).loadRatings();
     });
+    
+    // Get user location and calculate distance
+    _getUserLocationAndCalculateDistance();
   }
 
   @override
   void dispose() {
     _tabController.dispose();
     super.dispose();
+  }
+
+  // Location methods
+  Future<void> _getUserLocationAndCalculateDistance() async {
+    setState(() {
+      _isLoadingDistance = true;
+    });
+
+    try {
+      // Get user's current location
+      Position position = await _getCurrentLocation();
+      setState(() {
+        _userPosition = position;
+      });
+      
+      // Calculate distance to restaurant
+      await _calculateDistance();
+    } catch (e) {
+      print('Error getting location: $e');
+      setState(() {
+        _isLoadingDistance = false;
+      });
+    }
+  }
+
+  Future<Position> _getCurrentLocation() async {
+    bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) {
+      // Location services are disabled
+      throw Exception('Location services are disabled.');
+    }
+
+    LocationPermission permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied) {
+        throw Exception('Location permissions are denied');
+      }
+    }
+
+    if (permission == LocationPermission.deniedForever) {
+      throw Exception('Location permissions are permanently denied');
+    }
+
+    return await Geolocator.getCurrentPosition(
+      desiredAccuracy: LocationAccuracy.high,
+    );
+  }
+
+  Future<void> _calculateDistance() async {
+    if (_userPosition == null || widget.restaurant.latitude == null || widget.restaurant.longitude == null) return;
+
+    try {
+      final String url = 'https://graphhopper.com/api/1/route'
+          '?point=${_userPosition!.latitude},${_userPosition!.longitude}'
+          '&point=${widget.restaurant.latitude},${widget.restaurant.longitude}'
+          '&vehicle=car'
+          '&key=$_graphhopperApiKey'
+          '&points_encoded=false';
+
+      final response = await http.get(Uri.parse(url));
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        
+        if (data['paths'] != null && data['paths'].isNotEmpty) {
+          final distanceInMeters = data['paths'][0]['distance'];
+          setState(() {
+            _distance = distanceInMeters / 1000; // Convert to kilometers
+            _isLoadingDistance = false;
+          });
+        }
+      } else {
+        print('GraphHopper API Error: ${response.statusCode}');
+        setState(() {
+          _isLoadingDistance = false;
+        });
+      }
+    } catch (e) {
+      print('Error calculating distance: $e');
+      setState(() {
+        _isLoadingDistance = false;
+      });
+    }
   }
 
   @override
@@ -492,26 +589,49 @@ class _RestaurantScreenState extends State<RestaurantScreen>
             },
           ),
           const SizedBox(height: 16),
-          Row(
-            children: [
-              _buildInfoItem(
-                Icons.access_time,
-                '${widget.restaurant.deliveryTime} min',
-                'Delivery Time',
-              ),
-              const SizedBox(width: 24),
-              _buildInfoItem(
-                Icons.delivery_dining,
-                '\$${widget.restaurant.deliveryFee.toStringAsFixed(2)}',
-                'Delivery Fee',
-              ),
-              const SizedBox(width: 24),
-              _buildInfoItem(
-                Icons.location_on,
-                '2.5 km',
-                'Distance',
-              ),
-            ],
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+             /*   _buildInfoItem(
+                  Icons.access_time,
+                  '${widget.restaurant.deliveryTime} min',
+                  'Delivery Time',
+                ),
+                const SizedBox(width: 24),
+                _buildInfoItem(
+                  Icons.delivery_dining,
+                  '\$${widget.restaurant.deliveryFee.toStringAsFixed(2)}',
+                  'Delivery Fee',
+                ),*/
+                const SizedBox(width: 24),
+                _buildInfoItem(
+                  Icons.location_on,
+                  _isLoadingDistance 
+                      ? 'Loading...' 
+                      : '${_distance.toStringAsFixed(1)} km',
+                  'Distance',
+                ),
+                const SizedBox(width: 24),
+                // Social Media Icons
+                if (widget.restaurant.facebookUrl != null)
+                  _buildSocialMediaIcon(
+                    Icons.facebook,
+                    'Facebook',
+                    widget.restaurant.facebookUrl!,
+                    const Color(0xFF1877F2),
+                  ),
+                if (widget.restaurant.facebookUrl != null && widget.restaurant.instagramUrl != null)
+                  const SizedBox(width: 12),
+                if (widget.restaurant.instagramUrl != null)
+                  _buildSocialMediaIcon(
+                    FontAwesomeIcons.instagram,
+                    'Instagram',
+                    widget.restaurant.instagramUrl!,
+                    const Color(0xFFE4405F),
+                  ),
+              ],
+            ),
           ),
         ],
       ),
@@ -928,6 +1048,52 @@ class _RestaurantScreenState extends State<RestaurantScreen>
         ),
       );
     }
+  }
+
+  Widget _buildSocialMediaIcon(
+    IconData icon,
+    String platform,
+    String url,
+    Color color,
+  ) {
+    return InkWell(
+      onTap: () async {
+        final uri = Uri.parse(url);
+        if (await canLaunchUrl(uri)) {
+          await launchUrl(
+            uri,
+            mode: LaunchMode.externalApplication,
+          );
+        } else {
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Could not launch $platform'),
+                backgroundColor: Colors.red,
+              ),
+            );
+          }
+        }
+      },
+      borderRadius: BorderRadius.circular(25),
+      child: Container(
+        width: 50,
+        height: 50,
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.1),
+          borderRadius: BorderRadius.circular(25),
+          border: Border.all(
+            color: color.withOpacity(0.3),
+            width: 1,
+          ),
+        ),
+        child: Icon(
+          icon,
+          color: color,
+          size: 24,
+        ),
+      ),
+    );
   }
 
 }

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../models/restaurant.dart';
 import '../providers/rating_provider.dart';
 
@@ -93,7 +95,7 @@ class RestaurantCard extends StatelessWidget {
                               'Rating ($displayCount)',
                               Theme.of(context).colorScheme.primary,
                             ),
-                            const SizedBox(width: 16),
+                         /*   const SizedBox(width: 16),
                             _buildInfoItem(
                               Icons.access_time,
                               '${restaurant.deliveryTime} min',
@@ -106,7 +108,7 @@ class RestaurantCard extends StatelessWidget {
                               '\$${restaurant.deliveryFee.toStringAsFixed(2)}',
                               'Fee',
                               Theme.of(context).colorScheme.primary,
-                            ),
+                            ),*/
                           ],
                         );
                       },

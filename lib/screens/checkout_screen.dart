@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../l10n/app_localizations.dart';
+import '../models/user_address.dart';
+import '../models/cart_item.dart';
+import '../providers/address_provider.dart';
+import '../providers/cart_provider.dart';
+import 'add_address_screen.dart';
 
 class CheckoutScreen extends StatefulWidget {
   const CheckoutScreen({super.key});
@@ -10,25 +16,32 @@ class CheckoutScreen extends StatefulWidget {
 }
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
-  final _addressController = TextEditingController();
   final _instructionsController = TextEditingController();
-  String _selectedPaymentMethod = 'cash';
-  String _selectedAddress = 'home';
+  String? _selectedAddressId;
+  bool _isLoadingAddresses = true;
 
-  final List<Map<String, dynamic>> addresses = [
-    {
-      'id': 'home',
-      'name': 'Home',
-      'address': '123 Main St, Apt 4B, New York, NY 10001',
-      'isDefault': true,
-    },
-    {
-      'id': 'work',
-      'name': 'Work',
-      'address': '456 Business Ave, Floor 12, New York, NY 10002',
-      'isDefault': false,
-    },
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _loadAddresses();
+  }
+
+  Future<void> _loadAddresses() async {
+    final addressProvider = Provider.of<AddressProvider>(context, listen: false);
+    await addressProvider.loadAddresses();
+    
+    // Select default address if available
+    if (addressProvider.defaultAddress != null) {
+      setState(() {
+        _selectedAddressId = addressProvider.defaultAddress!.id;
+        _isLoadingAddresses = false;
+      });
+    } else {
+      setState(() {
+        _isLoadingAddresses = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +61,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           children: [
             _buildDeliveryAddress(l10n),
             const SizedBox(height: 24),
-            _buildPaymentMethod(l10n),
+            _buildOrderItemsSummary(l10n),
+            const SizedBox(height: 24),
+            // _buildPaymentMethod(l10n), // Temporarily disabled
             const SizedBox(height: 24),
             _buildOrderInstructions(l10n),
             const SizedBox(height: 24),
@@ -62,38 +77,96 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   Widget _buildDeliveryAddress(AppLocalizations l10n) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          l10n.deliveryAddress,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(height: 16),
-        ...addresses.map((address) => _buildAddressCard(address)),
-        const SizedBox(height: 12),
-        OutlinedButton.icon(
-          onPressed: () {
-            // Add new address
-          },
-          icon: const Icon(Icons.add),
-          label: Text(l10n.addNewAddress),
-          style: OutlinedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+    return Consumer<AddressProvider>(
+      builder: (context, addressProvider, child) {
+        if (_isLoadingAddresses) {
+          return const Center(
+            child: Padding(
+              padding: EdgeInsets.all(32.0),
+              child: CircularProgressIndicator(),
             ),
-          ),
-        ),
-      ],
+          );
+        }
+
+        final addresses = addressProvider.addresses;
+        
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.deliveryAddress,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 16),
+            if (addresses.isEmpty)
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.grey[50],
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.grey[300]!),
+                ),
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.location_on_outlined,
+                      size: 48,
+                      color: Colors.grey[400],
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'No addresses found',
+                      style: TextStyle(
+                        color: Colors.grey[600],
+                        fontSize: 16,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Add your first delivery address',
+                      style: TextStyle(
+                        color: Colors.grey[500],
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              ...addresses.map((address) => _buildAddressCard(address)),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () async {
+                final result = await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const AddAddressScreen(),
+                  ),
+                );
+                if (result == true) {
+                  _loadAddresses(); // Reload addresses after adding new one
+                }
+              },
+              icon: const Icon(Icons.add),
+              label: Text(l10n.addNewAddress),
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
-  Widget _buildAddressCard(Map<String, dynamic> address) {
-    final isSelected = _selectedAddress == address['id'];
-    final isDefault = address['isDefault'] ?? false;
+  Widget _buildAddressCard(UserAddress address) {
+    final isSelected = _selectedAddressId == address.id;
+    final isDefault = address.isDefault;
     
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -112,7 +185,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       child: InkWell(
         onTap: () {
           setState(() {
-            _selectedAddress = address['id'];
+            _selectedAddressId = address.id;
           });
         },
         borderRadius: BorderRadius.circular(12),
@@ -121,12 +194,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           child: Row(
             children: [
               Icon(
-                isSelected
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_unchecked,
+                isSelected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
                 color: isSelected
                     ? Theme.of(context).colorScheme.primary
-                    : Colors.grey,
+                    : Colors.grey[400],
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -136,9 +207,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     Row(
                       children: [
                         Text(
-                          address['name'],
-                          style: const TextStyle(
+                          address.nickname,
+                          style: TextStyle(
                             fontWeight: FontWeight.bold,
+                            color: isSelected
+                                ? Theme.of(context).colorScheme.primary
+                                : Colors.black,
                           ),
                         ),
                         if (isDefault) ...[
@@ -166,7 +240,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      address['address'],
+                      address.fullAddress,
                       style: TextStyle(
                         color: Colors.grey[600],
                         fontSize: 14,
@@ -182,110 +256,192 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     );
   }
 
-  Widget _buildPaymentMethod(AppLocalizations l10n) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          l10n.paymentMethod,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(height: 16),
-        _buildPaymentOption(
-          'cash',
-          l10n.cashOnDelivery,
-          Icons.money,
-          'Pay when your order arrives',
-        ),
-        _buildPaymentOption(
-          'card',
-          l10n.creditDebitCard,
-          Icons.credit_card,
-          'Visa, Mastercard, AMEX',
-        ),
-        _buildPaymentOption(
-          'wallet',
-          l10n.digitalWallet,
-          Icons.account_balance_wallet,
-          'Apple Pay, Google Pay',
-        ),
-      ],
+  Widget _buildOrderItemsSummary(AppLocalizations l10n) {
+    return Consumer<CartProvider>(
+      builder: (context, cartProvider, child) {
+        final items = cartProvider.items;
+        
+        if (items.isEmpty) {
+          return Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.grey[50],
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.grey[300]!),
+            ),
+            child: Column(
+              children: [
+                Icon(
+                  Icons.shopping_cart_outlined,
+                  size: 48,
+                  color: Colors.grey[400],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Your cart is empty',
+                  style: TextStyle(
+                    color: Colors.grey[600],
+                    fontSize: 16,
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Order Summary',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.grey[300]!),
+              ),
+              child: Column(
+                children: [
+                  // Table header
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.grey[50],
+                      borderRadius: const BorderRadius.only(
+                        topLeft: Radius.circular(12),
+                        topRight: Radius.circular(12),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          flex: 3,
+                          child: Text(
+                            'Item',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: Colors.grey[700],
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          flex: 1,
+                          child: Text(
+                            'Qty',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: Colors.grey[700],
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          flex: 2,
+                          child: Text(
+                            'Price',
+                            textAlign: TextAlign.right,
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: Colors.grey[700],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  // Table items
+                  Container(
+                    constraints: const BoxConstraints(maxHeight: 300),
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      itemCount: items.length,
+                      itemBuilder: (context, index) {
+                        final item = items[index];
+                        return _buildOrderItemRow(item);
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
-  Widget _buildPaymentOption(
-    String value,
-    String title,
-    IconData icon,
-    String subtitle,
-  ) {
-    final isSelected = _selectedPaymentMethod == value;
-    
+  Widget _buildOrderItemRow(CartItem item) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        border: Border.all(
-          color: isSelected
-              ? Theme.of(context).colorScheme.primary
-              : Colors.grey[300]!,
-          width: isSelected ? 2 : 1,
-        ),
-        borderRadius: BorderRadius.circular(12),
-        color: isSelected
-            ? Theme.of(context).colorScheme.primary.withOpacity(0.05)
-            : Colors.white,
-      ),
-      child: InkWell(
-        onTap: () {
-          setState(() {
-            _selectedPaymentMethod = value;
-          });
-        },
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Icon(
-                isSelected
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_unchecked,
-                color: isSelected
-                    ? Theme.of(context).colorScheme.primary
-                    : Colors.grey,
-              ),
-              const SizedBox(width: 12),
-              Icon(
-                icon,
-                color: Theme.of(context).colorScheme.primary,
-                size: 24,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        color: Colors.grey[600],
-                        fontSize: 14,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+        border: Border(
+          bottom: BorderSide(
+            color: Colors.grey[200]!,
+            width: 1,
           ),
         ),
+      ),
+      child: Row(
+        children: [
+          // Item name
+          Expanded(
+            flex: 3,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.foodItem.name,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w500,
+                    fontSize: 14,
+                  ),
+                ),
+                if (item.selectedOptions.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    item.selectedOptions
+                        .map((option) => option.name)
+                        .join(', '),
+                    style: TextStyle(
+                      color: Colors.grey[600],
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          // Quantity
+          Expanded(
+            flex: 1,
+            child: Text(
+              'x${item.quantity}',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontWeight: FontWeight.w500,
+                fontSize: 14,
+              ),
+            ),
+          ),
+          // Price
+          Expanded(
+            flex: 2,
+            child: Text(
+              '${item.totalPrice.toStringAsFixed(0)} SYP',
+              textAlign: TextAlign.right,
+              style: const TextStyle(
+                fontWeight: FontWeight.w500,
+                fontSize: 14,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -322,33 +478,36 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   Widget _buildOrderSummary(AppLocalizations l10n) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.grey[50],
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.orderSummary,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
+    return Consumer<CartProvider>(
+      builder: (context, cartProvider, child) {
+        return Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.grey[50],
+            borderRadius: BorderRadius.circular(12),
           ),
-          const SizedBox(height: 16),
-          _buildSummaryRow(l10n.subtotal, '\$34.97'),
-          _buildSummaryRow(l10n.deliveryFee, '\$2.99'),
-          _buildSummaryRow(l10n.tax, '\$2.80'),
-          const Divider(),
-          _buildSummaryRow(
-            l10n.total,
-            '\$40.76',
-            isBold: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.orderSummary,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 16),
+              _buildSummaryRow(l10n.subtotal, '${cartProvider.subtotal.toStringAsFixed(0)} SYP'),
+              _buildSummaryRow(l10n.deliveryFee, '${cartProvider.deliveryFee.toStringAsFixed(0)} SYP'),
+              const Divider(),
+              _buildSummaryRow(
+                l10n.total,
+                '${(cartProvider.subtotal + cartProvider.deliveryFee).toStringAsFixed(0)} SYP',
+                isBold: true,
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -382,7 +541,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       width: double.infinity,
       child: ElevatedButton(
         onPressed: () {
-          _showOrderPlacedDialog();
+          _sendOrderViaWhatsApp();
         },
         style: ElevatedButton.styleFrom(
           backgroundColor: Theme.of(context).colorScheme.primary,
@@ -397,62 +556,186 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     );
   }
 
-  void _showOrderPlacedDialog() {
-    final l10n = AppLocalizations.of(context)!;
+  Future<void> _sendOrderViaWhatsApp() async {
+    final cartProvider = Provider.of<CartProvider>(context, listen: false);
+    final addressProvider = Provider.of<AddressProvider>(context, listen: false);
     
+    // Get selected address
+    final selectedAddress = addressProvider.getAddressById(_selectedAddressId ?? '');
+    if (selectedAddress == null) {
+      _showErrorDialog('Please select a delivery address');
+      return;
+    }
+    
+    // Get restaurant phone based on current restaurant
+    String restaurantPhone = '+9631122334477'; // Default phone
+    
+    switch (cartProvider.currentRestaurantId) {
+      case '1':
+        restaurantPhone = '+9631122334466'; // Pizza Palace
+        break;
+      case '2':
+        restaurantPhone = '+9631122334466'; // Burger House
+        break;
+      case '3':
+        restaurantPhone = '+9631122334477'; // Sushi Master
+        break;
+      case '4':
+        restaurantPhone = '+9631122334488'; // Wok Dragon
+        break;
+      case '5':
+        restaurantPhone = '+9631122334499'; // Taco Fiesta
+        break;
+    }
+    
+    // Build WhatsApp message
+    final message = _buildWhatsAppMessage(cartProvider, selectedAddress);
+    
+    // Encode message for URL
+    final encodedMessage = Uri.encodeComponent(message);
+    
+    // Create WhatsApp URL
+    final whatsappUrl = 'https://wa.me/$restaurantPhone?text=$encodedMessage';
+    
+    try {
+      final uri = Uri.parse(whatsappUrl);
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      } else {
+        _showErrorDialog('Could not launch WhatsApp. Please make sure WhatsApp is installed.');
+      }
+    } catch (e) {
+      _showErrorDialog('Error sending order: $e');
+    }
+  }
+
+  String _buildWhatsAppMessage(CartProvider cartProvider, UserAddress address) {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final buffer = StringBuffer();
+    
+    // Order header with localization
+    if (isArabic) {
+      buffer.writeln('🍔 *طلب جديد* 🍔');
+      buffer.writeln('');
+      buffer.writeln('*المطعم:* ${cartProvider.currentRestaurantName ?? "المطعم"}');
+      buffer.writeln('');
+      
+      // Customer info
+      buffer.writeln('👤 *معلومات العميل*');
+      buffer.writeln('*الاسم:* [اسم العميل]'); // You can get this from user profile
+      buffer.writeln('*العنوان:* ${address.fullAddress}');
+      buffer.writeln('');
+      
+      // Order items
+      buffer.writeln('📋 *تفاصيل الطلب*');
+      buffer.writeln('');
+      
+      for (int i = 0; i < cartProvider.items.length; i++) {
+        final item = cartProvider.items[i];
+        buffer.writeln('*${i + 1}. ${item.foodItem.name}*');
+        buffer.writeln('   الكمية: ${item.quantity}');
+        buffer.writeln('   السعر: ${item.totalPrice.toStringAsFixed(0)} ل.س');
+        
+        if (item.selectedOptions.isNotEmpty) {
+          final options = item.selectedOptions.map((opt) => opt.name).join(', ');
+          buffer.writeln('   الإضافات: $options');
+        }
+        
+        if (item.specialInstructions.isNotEmpty) {
+          buffer.writeln('   ملاحظات: ${item.specialInstructions}');
+        }
+        buffer.writeln('');
+      }
+      
+      // Order summary
+      buffer.writeln('💰 *ملخص الطلب*');
+      buffer.writeln('المجموع الفرعي: ${cartProvider.subtotal.toStringAsFixed(0)} ل.س');
+      buffer.writeln('رسوم التوصيل: ${cartProvider.deliveryFee.toStringAsFixed(0)} ل.س');
+      buffer.writeln('*الإجمالي: ${cartProvider.total.toStringAsFixed(0)} ل.س*');
+      buffer.writeln('');
+      
+      // Delivery instructions
+      if (_instructionsController.text.isNotEmpty) {
+        buffer.writeln('📝 *تعليمات التوصيل*');
+        buffer.writeln(_instructionsController.text);
+        buffer.writeln('');
+      }
+      
+      // Footer
+      buffer.writeln('🚚 *معلومات التوصيل*');
+      buffer.writeln('وقت الطلب: ${DateTime.now().toString().substring(0, 16)}');
+      buffer.writeln('');
+      buffer.writeln('شكرا لك! 🙏');
+      
+    } else {
+      buffer.writeln('🍔 *NEW ORDER* 🍔');
+      buffer.writeln('');
+      buffer.writeln('*Restaurant:* ${cartProvider.currentRestaurantName ?? "Restaurant"}');
+      buffer.writeln('');
+      
+      // Customer info
+      buffer.writeln('👤 *CUSTOMER INFORMATION*');
+      buffer.writeln('*Name:* [Customer Name]'); // You can get this from user profile
+      buffer.writeln('*Address:* ${address.fullAddress}');
+      buffer.writeln('');
+      
+      // Order items
+      buffer.writeln('📋 *ORDER DETAILS*');
+      buffer.writeln('');
+      
+      for (int i = 0; i < cartProvider.items.length; i++) {
+        final item = cartProvider.items[i];
+        buffer.writeln('*${i + 1}. ${item.foodItem.name}*');
+        buffer.writeln('   Quantity: ${item.quantity}');
+        buffer.writeln('   Price: ${item.totalPrice.toStringAsFixed(0)} SYP');
+        
+        if (item.selectedOptions.isNotEmpty) {
+          final options = item.selectedOptions.map((opt) => opt.name).join(', ');
+          buffer.writeln('   Options: $options');
+        }
+        
+        if (item.specialInstructions.isNotEmpty) {
+          buffer.writeln('   Notes: ${item.specialInstructions}');
+        }
+        buffer.writeln('');
+      }
+      
+      // Order summary
+      buffer.writeln('💰 *ORDER SUMMARY*');
+      buffer.writeln('Subtotal: ${cartProvider.subtotal.toStringAsFixed(0)} SYP');
+      buffer.writeln('Delivery Fee: ${cartProvider.deliveryFee.toStringAsFixed(0)} SYP');
+      buffer.writeln('*Total: ${cartProvider.total.toStringAsFixed(0)} SYP*');
+      buffer.writeln('');
+      
+      // Delivery instructions
+      if (_instructionsController.text.isNotEmpty) {
+        buffer.writeln('📝 *DELIVERY INSTRUCTIONS*');
+        buffer.writeln(_instructionsController.text);
+        buffer.writeln('');
+      }
+      
+      // Footer
+      buffer.writeln('🚚 *DELIVERY INFORMATION*');
+      buffer.writeln('Order placed at: ${DateTime.now().toString().substring(0, 16)}');
+      buffer.writeln('');
+      buffer.writeln('Thank you! 🙏');
+    }
+    
+    return buffer.toString();
+  }
+
+  void _showErrorDialog(String message) {
     showDialog(
       context: context,
-      barrierDismissible: false,
       builder: (context) => AlertDialog(
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 80,
-              height: 80,
-              decoration: BoxDecoration(
-                color: Colors.green.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(40),
-              ),
-              child: Icon(
-                Icons.check,
-                color: Colors.green,
-                size: 40,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              l10n.orderPlaced,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              l10n.orderSuccessMessage,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Colors.grey[600],
-              ),
-            ),
-            const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () {
-                  Navigator.of(context).pop();
-                  Navigator.of(context).popUntil((route) => route.isFirst);
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Theme.of(context).colorScheme.primary,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                ),
-                child: Text(l10n.trackOrder),
-              ),
-            ),
-          ],
-        ),
+        title: const Text('Error'),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('OK'),
+          ),
+        ],
       ),
     );
   }

@@ -7,6 +7,7 @@ import '../l10n/app_localizations.dart';
 import 'auth_popup.dart';
 import 'sign_in_screen.dart';
 import 'sign_up_screen.dart';
+import 'address_book_screen.dart';
 import '../main.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -19,23 +20,26 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   
   void _showLogoutConfirmation() {
+    final l10n = AppLocalizations.of(context)!;
+    
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Sign Out'),
-        content: const Text('Are you sure you want to sign out?'),
+        title: Text(l10n.signOut),
+        content: Text(l10n.signOutConfirmation),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
           ),
           TextButton(
             onPressed: () {
               Navigator.of(context).pop();
               final authProvider = Provider.of<AuthProvider>(context, listen: false);
               authProvider.logout();
+              Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
             },
-            child: const Text('Sign Out'),
+            child: Text(l10n.signOut),
           ),
         ],
       ),
@@ -397,6 +401,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
           'Bookmarks',
           Icons.bookmark_outline,
           () {},
+        ),
+        _buildMenuItem(
+          context,
+          'Address Book',
+          Icons.location_on_outlined,
+          () {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (context) => const AddressBookScreen(),
+              ),
+            );
+          },
         ),
       ],
     );

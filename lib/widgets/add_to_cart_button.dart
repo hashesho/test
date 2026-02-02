@@ -5,6 +5,7 @@ import '../main.dart';
 import '../screens/sign_in_screen.dart';
 import '../screens/cart_screen.dart';
 import '../config/cart_config.dart';
+import '../l10n/app_localizations.dart';
 
 class AddToCartButton extends StatelessWidget {
   final int itemCount;
@@ -22,6 +23,8 @@ class AddToCartButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    
     return Container(
       margin: CartConfig.cartButtonMargin,
       height: CartConfig.cartButtonHeight,
@@ -70,7 +73,7 @@ class AddToCartButton extends StatelessWidget {
                     ),
                     const SizedBox(width: 12),
                     Text(
-                      buttonText ?? 'View Cart',
+                      buttonText ?? l10n.viewCart,
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 16,
@@ -80,7 +83,7 @@ class AddToCartButton extends StatelessWidget {
                   ],
                 ),
                 Text(
-                  '\$${totalPrice.toStringAsFixed(2)}',
+                  '${totalPrice.toStringAsFixed(0)} SYP',
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 16,

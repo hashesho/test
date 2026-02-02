@@ -18,7 +18,6 @@ class Order {
   final List<CartItem> items;
   final double subtotal;
   final double deliveryFee;
-  final double tax;
   final double total;
   final String deliveryAddress;
   final OrderStatus status;
@@ -38,7 +37,6 @@ class Order {
     required this.items,
     required this.subtotal,
     required this.deliveryFee,
-    required this.tax,
     required this.total,
     required this.deliveryAddress,
     required this.status,
@@ -62,7 +60,6 @@ class Order {
           .toList() ?? [],
       subtotal: (json['subtotal'] ?? 0.0).toDouble(),
       deliveryFee: (json['deliveryFee'] ?? 0.0).toDouble(),
-      tax: (json['tax'] ?? 0.0).toDouble(),
       total: (json['total'] ?? 0.0).toDouble(),
       deliveryAddress: json['deliveryAddress'] ?? '',
       status: OrderStatus.values.firstWhere(
@@ -92,7 +89,6 @@ class Order {
       'items': items.map((item) => item.toJson()).toList(),
       'subtotal': subtotal,
       'deliveryFee': deliveryFee,
-      'tax': tax,
       'total': total,
       'deliveryAddress': deliveryAddress,
       'status': status.toString().split('.').last,

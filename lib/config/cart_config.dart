@@ -16,8 +16,7 @@ class CartConfig {
   static const EdgeInsets cartButtonPadding = EdgeInsets.symmetric(horizontal: 24, vertical: 8);
   
   // Cart calculation settings (can be replaced with backend values)
-  static const double defaultDeliveryFee = 2.99;
-  static const double defaultTaxRate = 0.08; // 8%
+  static const double defaultDeliveryFee = 2500; // 2500 SYP = 1 USD
   
   // Cart message settings
   static const Duration snackBarDuration = Duration(seconds: 2);
@@ -125,14 +124,9 @@ class CartCalculations {
     return items.fold(0.0, (sum, item) => sum + item.totalPrice);
   }
 
-  static double calculateTax(double subtotal, {double? taxRate}) {
-    return subtotal * (taxRate ?? CartConfig.defaultTaxRate);
-  }
-
-  static double calculateTotal(double subtotal, {double? deliveryFee, double? taxRate}) {
-    final tax = calculateTax(subtotal, taxRate: taxRate);
+  static double calculateTotal(double subtotal, {double? deliveryFee}) {
     final delivery = deliveryFee ?? CartConfig.defaultDeliveryFee;
-    return subtotal + tax + delivery;
+    return subtotal + delivery;
   }
 
   static int getTotalItemCount(List<CartItemModel> items) {

@@ -51,7 +51,7 @@ class CartItemCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '\$${foodItem.price.toStringAsFixed(2)}',
+                        '${foodItem.price.toStringAsFixed(0)} SYP',
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.primary,
                           fontWeight: FontWeight.bold,
@@ -85,7 +85,7 @@ class CartItemCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  '\$${cartItem.totalPrice.toStringAsFixed(2)}',
+                  '${cartItem.totalPrice.toStringAsFixed(0)} SYP',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),

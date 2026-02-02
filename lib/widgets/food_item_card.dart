@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../models/cart_item.dart';
+import '../l10n/app_localizations.dart';
 
 class FoodItemCard extends StatelessWidget {
   final CartItem cartItem;
@@ -122,7 +123,7 @@ class FoodItemCard extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            '\$${foodItem.price.toStringAsFixed(2)}',
+                            '${foodItem.price.toStringAsFixed(0)} SYP',
                             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.bold,
                               color: Theme.of(context).colorScheme.primary,
@@ -180,6 +181,8 @@ class FoodItemCard extends StatelessWidget {
   }
 
   Widget _buildAddButton(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.primary,
@@ -199,9 +202,9 @@ class FoodItemCard extends StatelessWidget {
                 size: 18,
               ),
               const SizedBox(width: 4),
-              const Text(
-                'Add',
-                style: TextStyle(
+              Text(
+                l10n.add,
+                style: const TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
                   fontSize: 14,

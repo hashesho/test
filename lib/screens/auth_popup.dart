@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'sign_in_screen.dart';
 import 'sign_up_screen.dart';
 import '../main.dart';
+import '../l10n/app_localizations.dart';
 
 class AuthPopup extends StatefulWidget {
   const AuthPopup({super.key});
@@ -42,6 +43,8 @@ class _AuthPopupState extends State<AuthPopup>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
     return ScaleTransition(
       scale: _scaleAnimation,
       child: Dialog(
@@ -72,7 +75,7 @@ class _AuthPopupState extends State<AuthPopup>
               ),
               const SizedBox(height: 20),
               Text(
-                'Welcome to StackFood!',
+                l10n.welcomeToStackFood,
                 style: GoogleFonts.poppins(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
@@ -82,7 +85,7 @@ class _AuthPopupState extends State<AuthPopup>
               ),
               const SizedBox(height: 12),
               Text(
-                'Sign in or create an account to enjoy exclusive offers and faster checkout.',
+                l10n.signInOrCreateAccount,
                 style: GoogleFonts.poppins(
                   fontSize: 14,
                   color: Colors.grey[600],
@@ -115,7 +118,7 @@ class _AuthPopupState extends State<AuthPopup>
                     elevation: 2,
                   ),
                   child: Text(
-                    'Sign In',
+                    l10n.signIn,
                     style: GoogleFonts.poppins(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
@@ -151,7 +154,7 @@ class _AuthPopupState extends State<AuthPopup>
                     ),
                   ),
                   child: Text(
-                    'Create Account',
+                    l10n.createAccount,
                     style: GoogleFonts.poppins(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
@@ -165,7 +168,7 @@ class _AuthPopupState extends State<AuthPopup>
                   Navigator.of(context).pop();
                 },
                 child: Text(
-                  'Skip for now',
+                  l10n.skipForNow,
                   style: GoogleFonts.poppins(
                     fontSize: 14,
                     color: Colors.grey[600],

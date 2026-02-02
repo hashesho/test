@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'sign_up_screen.dart';
+import '../l10n/app_localizations.dart';
 
 class SignInScreen extends StatefulWidget {
   final VoidCallback? onSignInSuccess;
@@ -26,6 +27,8 @@ class _SignInScreenState extends State<SignInScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    
     return Scaffold(
       backgroundColor: Colors.grey[50],
       appBar: AppBar(
@@ -55,7 +58,7 @@ class _SignInScreenState extends State<SignInScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Sign in to continue to your account',
+                  l10n.signInToContinue,
                   style: GoogleFonts.poppins(
                     fontSize: 16,
                     color: Colors.grey[600],
@@ -66,7 +69,7 @@ class _SignInScreenState extends State<SignInScreen> {
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
                   decoration: InputDecoration(
-                    labelText: 'Email',
+                    labelText: l10n.email,
                     prefixIcon: const Icon(Icons.email_outlined),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -94,7 +97,7 @@ class _SignInScreenState extends State<SignInScreen> {
                   controller: _passwordController,
                   obscureText: _obscurePassword,
                   decoration: InputDecoration(
-                    labelText: 'Password',
+                    labelText: l10n.password,
                     prefixIcon: const Icon(Icons.lock_outline),
                     suffixIcon: IconButton(
                       onPressed: () {
@@ -135,7 +138,7 @@ class _SignInScreenState extends State<SignInScreen> {
                       // TODO: Implement forgot password
                     },
                     child: Text(
-                      'Forgot Password?',
+                      l10n.forgotPassword,
                       style: GoogleFonts.poppins(
                         color: Theme.of(context).colorScheme.primary,
                         fontWeight: FontWeight.w500,
@@ -167,7 +170,7 @@ class _SignInScreenState extends State<SignInScreen> {
                             ),
                           )
                         : Text(
-                            'Sign In',
+                            l10n.signIn,
                             style: GoogleFonts.poppins(
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
@@ -245,7 +248,7 @@ class _SignInScreenState extends State<SignInScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      "Don't have an account? ",
+                      "${l10n.dontHaveAccount} ",
                       style: GoogleFonts.poppins(
                         color: Colors.grey[600],
                       ),
@@ -259,7 +262,7 @@ class _SignInScreenState extends State<SignInScreen> {
                         );
                       },
                       child: Text(
-                        'Sign Up',
+                        l10n.createAccountNow,
                         style: GoogleFonts.poppins(
                           color: Theme.of(context).colorScheme.primary,
                           fontWeight: FontWeight.w600,

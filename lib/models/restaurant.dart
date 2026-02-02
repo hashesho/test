@@ -11,6 +11,11 @@ class Restaurant {
   final String address;
   final bool isOpen;
   final List<String> categories;
+  final String? facebookUrl;
+  final String? instagramUrl;
+  final String? phone;
+  final double? latitude;
+  final double? longitude;
 
   Restaurant({
     required this.id,
@@ -25,6 +30,11 @@ class Restaurant {
     required this.address,
     required this.isOpen,
     required this.categories,
+    this.facebookUrl,
+    this.instagramUrl,
+    this.phone,
+    this.latitude,
+    this.longitude,
   });
 
   factory Restaurant.fromJson(Map<String, dynamic> json) {
@@ -41,6 +51,11 @@ class Restaurant {
       address: json['address'] ?? '',
       isOpen: json['isOpen'] ?? true,
       categories: List<String>.from(json['categories'] ?? []),
+      facebookUrl: json['facebookUrl'],
+      instagramUrl: json['instagramUrl'],
+      phone: json['phone'],
+      latitude: json['latitude']?.toDouble(),
+      longitude: json['longitude']?.toDouble(),
     );
   }
 
@@ -58,6 +73,11 @@ class Restaurant {
       'address': address,
       'isOpen': isOpen,
       'categories': categories,
+      'facebookUrl': facebookUrl,
+      'instagramUrl': instagramUrl,
+      'phone': phone,
+      'latitude': latitude,
+      'longitude': longitude,
     };
   }
 }

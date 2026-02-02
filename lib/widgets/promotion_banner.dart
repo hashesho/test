@@ -20,7 +20,7 @@ class _PromotionBannerState extends State<PromotionBanner> {
     {
       'image': 'https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?w=800',
       'title': 'Free Delivery',
-      'subtitle': 'On orders above \$20',
+      'subtitle': 'On orders above 5000 SYP',
       'button': 'Order Now',
     },
     {
