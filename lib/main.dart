@@ -93,35 +93,10 @@ class AuthWrapper extends StatefulWidget {
 }
 
 class _AuthWrapperState extends State<AuthWrapper> {
-  bool _hasShownAuthPopup = false;
-  
   @override
   void initState() {
     super.initState();
-    // Show auth popup after a short delay if user is not logged in
-    _showAuthPopupIfNeeded();
-  }
-
-  void _showAuthPopupIfNeeded() async {
-    await Future.delayed(const Duration(milliseconds: 2000));
-    
-    if (mounted && !_hasShownAuthPopup) {
-      final authProvider = Provider.of<AuthProvider>(context, listen: false);
-      
-      // Show auth popup if user is not logged in
-      if (!authProvider.isLoggedIn) {
-        _hasShownAuthPopup = true;
-        final result = await showDialog<bool>(
-          context: context,
-          barrierDismissible: true,
-          builder: (context) => const AuthPopup(),
-        );
-        
-        if (result == true && mounted) {
-          authProvider.login();
-        }
-      }
-    }
+    // Removed auto-popup - authentication should be user-triggered only
   }
 
   @override

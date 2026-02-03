@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../l10n/app_localizations.dart';
-import '../models/user_address.dart';
-import '../models/cart_item.dart';
-import '../providers/address_provider.dart';
 import '../providers/cart_provider.dart';
+import '../providers/address_provider.dart';
+import '../models/cart_item.dart';
+import '../models/user_address.dart';
+import '../l10n/app_localizations.dart';
 import 'add_address_screen.dart';
 
 class CheckoutScreen extends StatefulWidget {
@@ -19,6 +19,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final _instructionsController = TextEditingController();
   String? _selectedAddressId;
   bool _isLoadingAddresses = true;
+  bool _isPlacingOrder = false;
 
   @override
   void initState() {
@@ -540,9 +541,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     return SizedBox(
       width: double.infinity,
       child: ElevatedButton(
-        onPressed: () {
-          _sendOrderViaWhatsApp();
-        },
+        onPressed: _isPlacingOrder ? null : _sendOrderViaWhatsApp,
         style: ElevatedButton.styleFrom(
           backgroundColor: Theme.of(context).colorScheme.primary,
           foregroundColor: Colors.white,
@@ -551,61 +550,154 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             borderRadius: BorderRadius.circular(12),
           ),
         ),
-        child: Text(l10n.placeOrder),
+        child: _isPlacingOrder
+            ? const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    ),
+                  ),
+                  SizedBox(width: 12),
+                  Text('Placing Order...'),
+                ],
+              )
+            : Text(l10n.placeOrder),
       ),
     );
   }
 
   Future<void> _sendOrderViaWhatsApp() async {
+    setState(() {
+      _isPlacingOrder = true;
+    });
+
     final cartProvider = Provider.of<CartProvider>(context, listen: false);
     final addressProvider = Provider.of<AddressProvider>(context, listen: false);
     
-    // Get selected address
-    final selectedAddress = addressProvider.getAddressById(_selectedAddressId ?? '');
-    if (selectedAddress == null) {
-      _showErrorDialog('Please select a delivery address');
+    // Check if cart has items
+    if (cartProvider.items.isEmpty) {
+      setState(() {
+        _isPlacingOrder = false;
+      });
+      _showErrorDialog('Your cart is empty. Please add items before placing an order.');
       return;
     }
     
-    // Get restaurant phone based on current restaurant
-    String restaurantPhone = '+9631122334477'; // Default phone
-    
-    switch (cartProvider.currentRestaurantId) {
-      case '1':
-        restaurantPhone = '+9631122334466'; // Pizza Palace
-        break;
-      case '2':
-        restaurantPhone = '+9631122334466'; // Burger House
-        break;
-      case '3':
-        restaurantPhone = '+9631122334477'; // Sushi Master
-        break;
-      case '4':
-        restaurantPhone = '+9631122334488'; // Wok Dragon
-        break;
-      case '5':
-        restaurantPhone = '+9631122334499'; // Taco Fiesta
-        break;
+    // Check if address is selected
+    if (_selectedAddressId == null) {
+      setState(() {
+        _isPlacingOrder = false;
+      });
+      _showErrorDialog('Please select a delivery address before placing an order.');
+      return;
     }
     
-    // Build WhatsApp message
-    final message = _buildWhatsAppMessage(cartProvider, selectedAddress);
-    
-    // Encode message for URL
-    final encodedMessage = Uri.encodeComponent(message);
-    
-    // Create WhatsApp URL
-    final whatsappUrl = 'https://wa.me/$restaurantPhone?text=$encodedMessage';
+    final selectedAddress = addressProvider.getAddressById(_selectedAddressId!)!;
     
     try {
+      // Get restaurant phone from current restaurant in cart
+      String restaurantPhone = '+9631122334477'; // Default phone
+      
+      // Try to get phone from cart provider's current restaurant
+      if (cartProvider.currentRestaurantId != null) {
+        // In a real implementation, this would come from the restaurant model
+        // For now, we'll use the hardcoded values but this is where you'd
+        // fetch the restaurant and get its phone property
+        switch (cartProvider.currentRestaurantId) {
+          case '1':
+            restaurantPhone = '+9631122334466'; // Pizza Palace
+            break;
+          case '2':
+            restaurantPhone = '+9631122334466'; // Burger House
+            break;
+          case '3':
+            restaurantPhone = '+9631122334477'; // Sushi Master
+            break;
+          case '4':
+            restaurantPhone = '+9631122334488'; // Wok Dragon
+            break;
+          case '5':
+            restaurantPhone = '+9631122334499'; // Taco Fiesta
+            break;
+          default:
+            restaurantPhone = '+9631122334477'; // Default fallback
+        }
+      }
+      
+      // Validate phone number
+      if (restaurantPhone.isEmpty || !restaurantPhone.startsWith('+')) {
+        setState(() {
+          _isPlacingOrder = false;
+        });
+        _showErrorDialog('Invalid restaurant phone number. Please contact support.');
+        return;
+      }
+      
+      // Build WhatsApp message
+      final message = _buildWhatsAppMessage(cartProvider, selectedAddress);
+      
+      // Validate message
+      if (message.isEmpty) {
+        setState(() {
+          _isPlacingOrder = false;
+        });
+        _showErrorDialog('Failed to generate order message. Please try again.');
+        return;
+      }
+      
+      // Encode message for URL
+      final encodedMessage = Uri.encodeComponent(message);
+      
+      // Create WhatsApp URL
+      final whatsappUrl = 'https://wa.me/$restaurantPhone?text=$encodedMessage';
+      
+      // Validate URL
       final uri = Uri.parse(whatsappUrl);
-      if (await canLaunchUrl(uri)) {
+      if (!uri.hasScheme || !uri.hasAuthority) {
+        setState(() {
+          _isPlacingOrder = false;
+        });
+        _showErrorDialog('Invalid WhatsApp URL. Please try again.');
+        return;
+      }
+      
+      // Launch WhatsApp
+      final canLaunch = await canLaunchUrl(uri);
+      if (canLaunch) {
         await launchUrl(uri, mode: LaunchMode.externalApplication);
+        
+        // Show success message
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Order sent successfully via WhatsApp!'),
+              backgroundColor: Colors.green,
+              duration: Duration(seconds: 3),
+            ),
+          );
+          
+          // Clear cart after successful order
+          cartProvider.clearCart();
+          
+          // Navigate back to home
+          Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
+        }
       } else {
-        _showErrorDialog('Could not launch WhatsApp. Please make sure WhatsApp is installed.');
+        setState(() {
+          _isPlacingOrder = false;
+        });
+        _showErrorDialog('Could not launch WhatsApp. Please make sure WhatsApp is installed on your device.');
       }
     } catch (e) {
-      _showErrorDialog('Error sending order: $e');
+      setState(() {
+        _isPlacingOrder = false;
+      });
+      _showErrorDialog('An error occurred while sending your order: ${e.toString()}');
     }
   }
 

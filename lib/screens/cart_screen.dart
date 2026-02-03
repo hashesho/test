@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
 import '../models/cart_item.dart';
-import '../models/food_item.dart';
 import '../widgets/cart_item_card.dart';
+import '../widgets/loading_widget.dart';
+import '../widgets/empty_state_widget.dart';
 import '../providers/cart_provider.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/add_to_cart_button.dart';
@@ -21,6 +20,7 @@ class CartScreen extends StatefulWidget {
 }
 
 class _CartScreenState extends State<CartScreen> {
+  final bool _isLoading = false;
   
   List<CartItem> get cartItems {
     return Provider.of<CartProvider>(context).items;
@@ -96,54 +96,27 @@ class _CartScreenState extends State<CartScreen> {
       ),
     );
   }
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.cart),
-        backgroundColor: Colors.white,
-        elevation: 0,
-        foregroundColor: Colors.black,
+    return LoadingOverlay(
+      isLoading: _isLoading,
+      loadingMessage: 'Updating cart...',
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(l10n.cart),
+          backgroundColor: Colors.white,
+          elevation: 0,
+          foregroundColor: Colors.black,
+        ),
+        body: cartItems.isEmpty ? _buildEmptyCart(l10n) : _buildCartContent(l10n),
+        bottomNavigationBar: cartItems.isEmpty ? null : _buildCheckoutButton(l10n),
       ),
-      body: cartItems.isEmpty ? _buildEmptyCart(l10n) : _buildCartContent(l10n),
-      bottomNavigationBar: cartItems.isEmpty ? null : _buildCheckoutButton(l10n),
     );
   }
 
   Widget _buildEmptyCart(AppLocalizations l10n) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.shopping_cart_outlined,
-            size: 100,
-            color: Colors.grey[400],
-          ),
-          const SizedBox(height: 16),
-          Text(
-            l10n.yourCartIsEmpty,
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-              color: Colors.grey[600],
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            l10n.addItemsFromRestaurants,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Colors.grey[500],
-            ),
-          ),
-          const SizedBox(height: 24),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.primary,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-            ),
-            child: Text(l10n.browseRestaurants),
-          ),
-        ],
-      ),
+    return EmptyCartWidget(
+      onBrowseRestaurants: () {
+        Navigator.pop(context); // Go back to home/explore
+      },
     );
   }
 

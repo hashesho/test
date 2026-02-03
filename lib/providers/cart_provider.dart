@@ -1,4 +1,6 @@
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:convert';
 import '../models/cart_item.dart';
 import '../models/food_item.dart';
 import '../config/cart_config.dart';
@@ -7,6 +9,8 @@ class CartProvider extends ChangeNotifier {
   final List<CartItem> _items = [];
   String? _currentRestaurantId;
   String? _currentRestaurantName;
+  static const String _cartKey = 'cart_items';
+  static const String _restaurantKey = 'current_restaurant';
 
   List<CartItem> get items => List.unmodifiable(_items);
   
@@ -23,6 +27,10 @@ class CartProvider extends ChangeNotifier {
   double get deliveryFee => CartConfig.defaultDeliveryFee;
 
   double get total => subtotal + deliveryFee;
+
+  CartProvider() {
+    _loadCart();
+  }
 
   bool canAddItemFromRestaurant(String restaurantId, String restaurantName) {
     if (_items.isEmpty) {
@@ -98,5 +106,69 @@ class CartProvider extends ChangeNotifier {
     } catch (e) {
       return null;
     }
+  }
+
+  // Cart persistence methods
+  Future<void> _saveCart() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      
+      // Save cart items
+      final cartItemsJson = _items.map((item) => item.toJson()).toList();
+      await prefs.setString(_cartKey, json.encode(cartItemsJson));
+      
+      // Save current restaurant info
+      await prefs.setString(_restaurantKey, json.encode({
+        'id': _currentRestaurantId,
+        'name': _currentRestaurantName,
+      }));
+      
+      if (kDebugMode) print('Cart saved successfully');
+    } catch (e) {
+      if (kDebugMode) print('Error saving cart: $e');
+    }
+  }
+
+  Future<void> _loadCart() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      
+      // Load cart items
+      final cartItemsString = prefs.getString(_cartKey);
+      if (cartItemsString != null) {
+        final cartItemsJson = json.decode(cartItemsString) as List;
+        _items.clear();
+        
+        for (final itemJson in cartItemsJson) {
+          try {
+            final cartItem = CartItem.fromJson(itemJson);
+            _items.add(cartItem);
+          } catch (e) {
+            if (kDebugMode) print('Error loading cart item: $e');
+          }
+        }
+      }
+      
+      // Load current restaurant info
+      final restaurantString = prefs.getString(_restaurantKey);
+      if (restaurantString != null) {
+        final restaurantJson = json.decode(restaurantString);
+        _currentRestaurantId = restaurantJson['id'];
+        _currentRestaurantName = restaurantJson['name'];
+      }
+      
+      if (kDebugMode) print('Cart loaded successfully');
+      notifyListeners();
+    } catch (e) {
+      if (kDebugMode) print('Error loading cart: $e');
+      notifyListeners();
+    }
+  }
+
+  // Override methods to save cart automatically
+  @override
+  void notifyListeners() {
+    super.notifyListeners();
+    _saveCart();
   }
 }
