@@ -75,7 +75,7 @@ class _AuthPopupState extends State<AuthPopup>
               ),
               const SizedBox(height: 20),
               Text(
-                l10n.welcomeToStackFood,
+                l10n.welcomeToLaqily,
                 style: GoogleFonts.poppins(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 import '../widgets/validated_text_field.dart';
 import 'sign_up_screen.dart';
 import '../l10n/app_localizations.dart';
+import '../providers/auth_provider.dart';
 
 class SignInScreen extends StatefulWidget {
   final VoidCallback? onSignInSuccess;
@@ -48,9 +50,8 @@ class _SignInScreenState extends State<SignInScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 20),
                 Text(
-                  'Welcome Back!',
+                  'Welcome Back',
                   style: GoogleFonts.poppins(
                     fontSize: 32,
                     fontWeight: FontWeight.bold,
@@ -59,17 +60,24 @@ class _SignInScreenState extends State<SignInScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  l10n.signInToContinue,
+                  'Sign in to continue to your account',
                   style: GoogleFonts.poppins(
                     fontSize: 16,
                     color: Colors.grey[600],
                   ),
                 ),
                 const SizedBox(height: 40),
-                ValidatedTextField(
+                
+                // Email Field
+                TextFormField(
                   controller: _emailController,
-                  labelText: l10n.email,
-                  hintText: 'Enter your email address',
+                  decoration: InputDecoration(
+                    labelText: 'Email',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    prefixIcon: const Icon(Icons.email),
+                  ),
                   keyboardType: TextInputType.emailAddress,
                   validator: (value) {
                     if (value == null || value.isEmpty) {
@@ -82,10 +90,27 @@ class _SignInScreenState extends State<SignInScreen> {
                   },
                 ),
                 const SizedBox(height: 20),
-                ValidatedTextField(
+                
+                // Password Field
+                TextFormField(
                   controller: _passwordController,
-                  labelText: l10n.password,
-                  hintText: 'Enter your password',
+                  decoration: InputDecoration(
+                    labelText: 'Password',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    prefixIcon: const Icon(Icons.lock),
+                    suffixIcon: IconButton(
+                      onPressed: () {
+                        setState(() {
+                          _obscurePassword = !_obscurePassword;
+                        });
+                      },
+                      icon: Icon(
+                        _obscurePassword ? Icons.visibility : Icons.visibility_off,
+                      ),
+                    ),
+                  ),
                   obscureText: _obscurePassword,
                   validator: (value) {
                     if (value == null || value.isEmpty) {
@@ -96,30 +121,10 @@ class _SignInScreenState extends State<SignInScreen> {
                     }
                     return null;
                   },
-                  onChanged: (value) {
-                    // Real-time password strength feedback could be added here
-                  },
-                ),
-                const SizedBox(height: 8),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton.icon(
-                    onPressed: () {
-                      setState(() {
-                        _obscurePassword = !_obscurePassword;
-                      });
-                    },
-                    icon: Icon(
-                      _obscurePassword ? Icons.visibility_off : Icons.visibility,
-                      size: 20,
-                    ),
-                    label: Text(_obscurePassword ? 'Show' : 'Hide'),
-                    style: TextButton.styleFrom(
-                      foregroundColor: Theme.of(context).colorScheme.primary,
-                    ),
-                  ),
                 ),
                 const SizedBox(height: 12),
+                
+                // Forgot Password
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
@@ -127,15 +132,14 @@ class _SignInScreenState extends State<SignInScreen> {
                       // TODO: Implement forgot password
                     },
                     child: Text(
-                      l10n.forgotPassword,
-                      style: GoogleFonts.poppins(
-                        color: Theme.of(context).colorScheme.primary,
-                        fontWeight: FontWeight.w500,
-                      ),
+                      'Forgot Password?',
+                      style: GoogleFonts.poppins(color: Theme.of(context).colorScheme.primary),
                     ),
                   ),
                 ),
                 const SizedBox(height: 30),
+                
+                // Sign In Button
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
@@ -147,7 +151,6 @@ class _SignInScreenState extends State<SignInScreen> {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      elevation: 2,
                     ),
                     child: _isLoading
                         ? const SizedBox(
@@ -159,7 +162,7 @@ class _SignInScreenState extends State<SignInScreen> {
                             ),
                           )
                         : Text(
-                            l10n.signIn,
+                            'Sign In',
                             style: GoogleFonts.poppins(
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
@@ -167,24 +170,25 @@ class _SignInScreenState extends State<SignInScreen> {
                           ),
                   ),
                 ),
-                const SizedBox(height: 30),
+                const SizedBox(height: 20),
+                
+                // Social Login
                 Row(
                   children: [
                     const Expanded(child: Divider()),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Text(
-                        'OR',
-                        style: GoogleFonts.poppins(
-                          color: Colors.grey[600],
-                          fontWeight: FontWeight.w500,
-                        ),
+                        'Or continue with',
+                        style: GoogleFonts.poppins(color: Colors.grey),
                       ),
                     ),
                     const Expanded(child: Divider()),
                   ],
                 ),
-                const SizedBox(height: 30),
+                const SizedBox(height: 20),
+                
+                // Google Sign In
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(
@@ -193,22 +197,20 @@ class _SignInScreenState extends State<SignInScreen> {
                     },
                     icon: const Icon(Icons.g_mobiledata),
                     label: Text(
-                      'Continue with Google',
-                      style: GoogleFonts.poppins(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w500,
-                      ),
+                      'Sign in with Google',
+                      style: GoogleFonts.poppins(),
                     ),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      side: BorderSide(color: Colors.grey[300]!),
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
+                
+                // Facebook Sign In
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(
@@ -217,41 +219,39 @@ class _SignInScreenState extends State<SignInScreen> {
                     },
                     icon: const Icon(Icons.facebook),
                     label: Text(
-                      'Continue with Facebook',
-                      style: GoogleFonts.poppins(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w500,
-                      ),
+                      'Sign in with Facebook',
+                      style: GoogleFonts.poppins(),
                     ),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      side: BorderSide(color: Colors.grey[300]!),
                     ),
                   ),
                 ),
-                const SizedBox(height: 40),
+                const SizedBox(height: 30),
+                
+                // Sign Up Link
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      "${l10n.dontHaveAccount} ",
-                      style: GoogleFonts.poppins(
-                        color: Colors.grey[600],
-                      ),
+                      "Don't have an account?",
+                      style: GoogleFonts.poppins(color: Colors.grey[600]),
                     ),
-                    GestureDetector(
-                      onTap: () {
-                        Navigator.of(context).pushReplacement(
+                    TextButton(
+                      onPressed: () {
+                        Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (context) => SignUpScreen(),
+                            builder: (context) => SignUpScreen(
+                              onSignUpSuccess: widget.onSignInSuccess,
+                            ),
                           ),
                         );
                       },
                       child: Text(
-                        l10n.createAccountNow,
+                        'Sign Up',
                         style: GoogleFonts.poppins(
                           color: Theme.of(context).colorScheme.primary,
                           fontWeight: FontWeight.w600,
@@ -269,22 +269,58 @@ class _SignInScreenState extends State<SignInScreen> {
   }
 
   void _signIn() async {
-    // Bypass validation for testing - just sign in directly
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
     setState(() {
       _isLoading = true;
+    });
+
+    try {
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
       
-    });
+      await authProvider.signIn(
+        _emailController.text.trim(),
+        _passwordController.text,
+      );
 
-    // Minimal delay for visual feedback
-    await Future.delayed(const Duration(milliseconds: 200));
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
 
-    setState(() {
-      _isLoading = false;
-    });
+        // Show success message
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Welcome back!'),
+            backgroundColor: Colors.green,
+            duration: const Duration(seconds: 2),
+          ),
+        );
 
-    // Call success callback first - it will handle navigation
-    if (widget.onSignInSuccess != null) {
-      widget.onSignInSuccess!();
+        // Call success callback or navigate
+        if (widget.onSignInSuccess != null) {
+          widget.onSignInSuccess!();
+        } else {
+          Navigator.of(context).pop();
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+
+        // Show error message
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Sign in failed: ${e.toString()}'),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
     }
   }
 }

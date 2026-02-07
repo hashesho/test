@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "519200688069",
+    "project_id": "laqily-404f2",
+    "storage_bucket": "laqily-404f2.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:519200688069:android:9f5e28ba253dd58f1cedac",
+        "android_client_info": {
+          "package_name": "com.example.laqily"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCmu3Qi0gRCyAenVuZEnXF7SaTarhnG-_k"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

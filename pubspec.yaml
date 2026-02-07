@@ -1,5 +1,5 @@
-name: stackfood_clone
-description: StackFood Multi Restaurant Food Delivery App Clone
+name: laqily
+description: Laqily Multi Restaurant Food Delivery App 
 version: 1.0.0+1
 
 environment:
@@ -25,6 +25,9 @@ dependencies:
   url_launcher: ^6.1.14
   google_maps_flutter: ^2.2.6
   geolocator: ^10.1.0
+  firebase_auth: ^6.1.4
+  
+  
 dev_dependencies:
   flutter_test:
     sdk: flutter

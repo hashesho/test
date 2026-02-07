@@ -1,0 +1,179 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper functions - FIRESTORE-FIRST APPROACH
+    function isAdmin() {
+      return request.auth != null && 
+             get(/databases/$(database)/documents/userProfiles/$(request.auth.uid)).data.role == 'admin';
+    }
+    
+    function isOwner() {
+      return request.auth != null && 
+             get(/databases/$(database)/documents/userProfiles/$(request.auth.uid)).data.role == 'owner';
+    }
+    
+    function isCustomer() {
+      return request.auth != null && 
+             get(/databases/$(database)/documents/userProfiles/$(request.auth.uid)).data.role == 'customer';
+    }
+    
+    function isRestaurantOwner(restaurantId) {
+      return request.auth != null && 
+             get(/databases/$(database)/documents/restaurants/$(restaurantId)).data.ownerId == request.auth.uid;
+    }
+    
+    function canReviewRestaurant(userId, restaurantId) {
+      return !exists(/databases/$(database)/documents/userRestaurantReviews/$(userId + '_' + restaurantId));
+    }
+    
+    // User Profiles - Admin can manage all, users manage own
+    match /userProfiles/{userId} {
+      allow read, write: if isAdmin() || request.auth.uid == userId;
+      allow create: if true; // Anyone can register
+    }
+    
+    // Users collection - Basic user data
+    match /users/{userId} {
+      allow read, write: if request.auth != null && (request.auth.uid == userId || isAdmin());
+      match /{document=**} {
+        allow read, write: if request.auth != null && (request.auth.uid == userId || isAdmin());
+      }
+    }
+    
+    // Restaurants - Complex permissions
+    match /restaurants/{restaurantId} {
+      allow read: if true; // Public read
+      allow create: if isOwner() || isAdmin();
+      allow update: if (isRestaurantOwner(restaurantId) && 
+                       !request.resource.data.diff(resource.data).affectedKeys().hasAny(['qrCodeUrl', 'qrCodeGenerated', 'qrCodeGeneratedAt', 'qrCodeGeneratedBy'])) || // Owner can edit everything except QR fields
+                       isAdmin(); // Admin can edit everything including QR fields
+      allow delete: if isAdmin();
+      
+      // Nested collections
+      match /{document=**} {
+        allow read: if isRestaurantOwner(restaurantId) || isAdmin();
+        allow write: if isRestaurantOwner(restaurantId) || isAdmin();
+      }
+    }
+    
+    // Menu Items - Restaurant owners can manage their own
+    match /menuItems/{itemId} {
+      allow read: if true; // Public read
+      allow create: if isOwner() || isAdmin();
+      allow update: if isOwner() || isAdmin();
+      allow delete: if isOwner() || isAdmin();
+    }
+    
+    // Orders - Complex access rules
+    match /orders/{orderId} {
+      allow read: if isAdmin() || 
+                    resource.data.userId == request.auth.uid ||
+                    isRestaurantOwner(resource.data.restaurantId);
+      allow create: if isCustomer() || isOwner() || isAdmin();
+      allow update: if isAdmin() || 
+                    resource.data.userId == request.auth.uid ||
+                    isRestaurantOwner(resource.data.restaurantId);
+      allow delete: if isAdmin() || resource.data.userId == request.auth.uid;
+    }
+    
+    // REVIEWS WITH ONE-PER-USER CONSTRAINT
+    match /reviews/{reviewId} {
+      // Public read access
+      allow read: if true;
+      
+      // Create review - check if user hasn't reviewed before
+      allow create: if request.auth != null && 
+                     request.auth.uid == resource.data.userId &&
+                     canReviewRestaurant(resource.data.userId, resource.data.restaurantId);
+      
+      // Update review - only owner can update their own review
+      allow update: if request.auth != null && 
+                     request.auth.uid == resource.data.userId;
+      
+      // Delete review - owner or admin
+      allow delete: if request.auth != null && 
+                     (request.auth.uid == resource.data.userId || isAdmin());
+    }
+    
+    // USER RESTAURANT REVIEWS - ENFORCE UNIQUENESS
+    match /userRestaurantReviews/{compositeId} {
+      // Only admin and user can read
+      allow read: if isAdmin() || 
+                    request.auth.uid == resource.data.userId;
+      
+      // Create - only system can create (after review creation)
+      allow create: if isAdmin();
+      
+      // Update - only system can update
+      allow update: if isAdmin();
+      
+      // Delete - only admin can delete
+      allow delete: if isAdmin();
+    }
+    
+    // QR CODE ANALYTICS COLLECTION
+    match /qrCodeAnalytics/{scanId} {
+      allow read: if isAdmin() || isRestaurantOwner(resource.data.restaurantId);
+      allow create: if true; // Anyone can create scan record
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+    
+    // Restaurant Owners collection
+    match /restaurantOwners/{ownerId} {
+      allow read: if isAdmin() || request.auth.uid == ownerId;
+      allow write: if isAdmin();
+      allow create: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+    
+    // Standard user data
+    match /cart/{userId} {
+      allow read, write: if request.auth != null && (request.auth.uid == userId || isAdmin());
+    }
+    
+    match /favorites/{favoriteId} {
+      allow read, write: if request.auth != null && (request.auth.uid == resource.data.userId || isAdmin());
+    }
+    
+    match /settings/{settingId} {
+      allow read, write: if request.auth != null && (request.auth.uid == resource.data.userId || isAdmin());
+    }
+    
+    // QR Code Analytics
+    match /qrCodeAnalytics/{scanId} {
+      allow read: if isAdmin() || isRestaurantOwner(resource.data.restaurantId);
+      allow create: if true; // Anyone can create scan record
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+    
+    // Admin Logs
+    match /adminLogs/{logId} {
+      allow read, write: if isAdmin();
+    }
+    
+    // System Settings
+    match /systemSettings/{settingId} {
+      allow read: if isAdmin();
+      allow write: if isAdmin();
+    }
+    
+    // Public data
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow write: if isAdmin() || isOwner();
+    }
+    
+    match /cuisines/{cuisineId} {
+      allow read: if true;
+      allow write: if isAdmin() || isOwner();
+    }
+    
+    // Deny all other access
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

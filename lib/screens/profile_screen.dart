@@ -3,12 +3,15 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
 import '../providers/locale_provider.dart';
 import '../providers/auth_provider.dart';
+import '../providers/user_profile_provider.dart';
 import '../l10n/app_localizations.dart';
 import 'auth_popup.dart';
 import 'sign_in_screen.dart';
 import 'sign_up_screen.dart';
 import 'address_book_screen.dart';
 import '../main.dart';
+import 'firebase_test_screen.dart';
+import 'edit_profile_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -121,6 +124,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _buildProfileCard(BuildContext context, AppLocalizations l10n) {
     final isLoggedIn = context.watch<AuthProvider>().isLoggedIn;
+    final userProfileProvider = context.watch<UserProfileProvider>();
     
     if (isLoggedIn) {
       return Container(
@@ -146,6 +150,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         child: Column(
           children: [
+            // Profile Picture
             Container(
               width: 80,
               height: 80,
@@ -159,42 +164,91 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     offset: const Offset(0, 4),
                   ),
                 ],
+                image: userProfileProvider.userPhotoUrl != null
+                    ? DecorationImage(
+                        image: NetworkImage(userProfileProvider.userPhotoUrl!),
+                        fit: BoxFit.cover,
+                      )
+                    : null,
               ),
-              child: Icon(
-                Icons.person,
-                size: 40,
-                color: Theme.of(context).colorScheme.primary,
-              ),
+              child: userProfileProvider.userPhotoUrl == null
+                  ? Icon(
+                      Icons.person,
+                      size: 40,
+                      color: Theme.of(context).colorScheme.primary,
+                    )
+                  : null,
             ),
             const SizedBox(height: 16),
+            
+            // User Name
             Text(
-              'Flutter Developer',
-              style: TextStyle(
+              userProfileProvider.userFullName,
+              style: const TextStyle(
                 color: Colors.white,
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
               ),
             ),
             const SizedBox(height: 8),
+            
+            // User Email
             Text(
-              'flutter@example.com',
-              style: TextStyle(
+              userProfileProvider.userEmail,
+              style: const TextStyle(
                 color: Colors.white70,
                 fontSize: 16,
               ),
             ),
+            
+            // Profile Completion
+            if (!userProfileProvider.isProfileComplete) ...[
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.orange,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.info_outline, color: Colors.white, size: 16),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Complete your profile',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            
             const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _buildSocialIcon(FontAwesomeIcons.github),
-                const SizedBox(width: 16),
-                _buildSocialIcon(FontAwesomeIcons.linkedin),
-                const SizedBox(width: 16),
-                _buildSocialIcon(FontAwesomeIcons.twitter),
-                const SizedBox(width: 16),
-                _buildSocialIcon(FontAwesomeIcons.instagram),
-              ],
+            
+            // Edit Profile Button
+            ElevatedButton.icon(
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) => const EditProfileScreen(),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.edit, size: 16),
+              label: const Text('Edit Profile'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: Theme.of(context).colorScheme.primary,
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+              ),
             ),
           ],
         ),
@@ -574,6 +628,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Text(l10n.signOut),
             ),
           ),
+              const SizedBox(height: 16),
+        
+        // Firebase Test Button
+        Container(
+          width: double.infinity,
+          child: ElevatedButton(
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (context) => const FirebaseTestScreen(),
+                ),
+              );
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF0FD529),
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            child: const Text('Test Firebase Connection'),
+          ),
+        ),
       ],
     );
   }

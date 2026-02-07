@@ -110,7 +110,7 @@ class _SplashScreenState extends State<SplashScreen>
               FadeTransition(
                 opacity: _fadeAnimation,
                 child: Text(
-                  'StackFood',
+                  'Laqily',
                   style: GoogleFonts.poppins(
                     fontSize: 42,
                     fontWeight: FontWeight.bold,

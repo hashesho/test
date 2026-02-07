@@ -4,6 +4,8 @@ import 'dart:convert';
 import '../models/cart_item.dart';
 import '../models/food_item.dart';
 import '../config/cart_config.dart';
+import '../services/firebase_service.dart';
+import 'auth_provider.dart';
 
 class CartProvider extends ChangeNotifier {
   final List<CartItem> _items = [];
@@ -108,9 +110,89 @@ class CartProvider extends ChangeNotifier {
     }
   }
 
-  // Cart persistence methods
+  // Firebase cart methods
+  Future<void> saveCartToFirebase() async {
+    if (FirebaseService.currentUserId == null) {
+      if (kDebugMode) print('User not logged in, skipping Firebase save');
+      return;
+    }
+
+    try {
+      final cartData = {
+        'items': _items.map((item) => item.toJson()).toList(),
+        'currentRestaurantId': _currentRestaurantId,
+        'currentRestaurantName': _currentRestaurantName,
+        'subtotal': subtotal,
+        'deliveryFee': deliveryFee,
+        'total': total,
+        'itemCount': itemCount,
+        'updatedAt': DateTime.now().toIso8601String(),
+      };
+
+      await FirebaseService.setData(
+        'cart/${FirebaseService.currentUserId}',
+        cartData,
+      );
+
+      if (kDebugMode) print('✅ Cart saved to Firebase successfully');
+    } catch (e) {
+      if (kDebugMode) print('❌ Error saving cart to Firebase: $e');
+    }
+  }
+
+  Future<void> loadCartFromFirebase() async {
+    if (FirebaseService.currentUserId == null) {
+      if (kDebugMode) print('User not logged in, skipping Firebase load');
+      return;
+    }
+
+    try {
+      final cartData = await FirebaseService.getData('cart/${FirebaseService.currentUserId}');
+      
+      if (cartData != null) {
+        // Clear current cart
+        _items.clear();
+        _currentRestaurantId = cartData['currentRestaurantId'];
+        _currentRestaurantName = cartData['currentRestaurantName'];
+        
+        // Load items from Firebase
+        final itemsJson = cartData['items'] as List<dynamic>;
+        for (final itemJson in itemsJson) {
+          try {
+            final cartItem = CartItem.fromJson(itemJson);
+            _items.add(cartItem);
+          } catch (e) {
+            if (kDebugMode) print('Error loading cart item from Firebase: $e');
+          }
+        }
+
+        if (kDebugMode) print('✅ Cart loaded from Firebase successfully');
+        notifyListeners();
+      } else {
+        if (kDebugMode) print('No cart data found in Firebase');
+      }
+    } catch (e) {
+      if (kDebugMode) print('❌ Error loading cart from Firebase: $e');
+    }
+  }
+
+  // Method to call when user logs in
+  Future<void> onUserSignIn() async {
+    await loadCartFromFirebase();
+  }
+
+  // Method to call when user logs out
+  Future<void> onUserSignOut() async {
+    clearCart();
+  }
+
+  // Local storage methods (fallback)
   Future<void> _saveCart() async {
     try {
+      // Always try to save to Firebase first
+      await saveCartToFirebase();
+      
+      // Also save to local storage as backup
       final prefs = await SharedPreferences.getInstance();
       
       // Save cart items
@@ -123,7 +205,7 @@ class CartProvider extends ChangeNotifier {
         'name': _currentRestaurantName,
       }));
       
-      if (kDebugMode) print('Cart saved successfully');
+      if (kDebugMode) print('Cart saved successfully (local + Firebase)');
     } catch (e) {
       if (kDebugMode) print('Error saving cart: $e');
     }
@@ -131,6 +213,13 @@ class CartProvider extends ChangeNotifier {
 
   Future<void> _loadCart() async {
     try {
+      // First try to load from Firebase if user is logged in
+      if (FirebaseService.currentUserId != null) {
+        await loadCartFromFirebase();
+        return;
+      }
+      
+      // Fallback to local storage
       final prefs = await SharedPreferences.getInstance();
       
       // Load cart items
@@ -157,7 +246,7 @@ class CartProvider extends ChangeNotifier {
         _currentRestaurantName = restaurantJson['name'];
       }
       
-      if (kDebugMode) print('Cart loaded successfully');
+      if (kDebugMode) print('Cart loaded successfully (local storage)');
       notifyListeners();
     } catch (e) {
       if (kDebugMode) print('Error loading cart: $e');

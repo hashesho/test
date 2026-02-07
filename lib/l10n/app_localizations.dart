@@ -48,7 +48,7 @@ class AppLocalizations {
   String get addressAddedSuccessfully => locale.languageCode == 'ar' ? 'تم إضافة العنوان بنجاح!' : 'Address added successfully!';
 
   // Authentication
-  String get welcomeToStackFood => locale.languageCode == 'ar' ? 'مرحباً بك في StackFood!' : 'Welcome to StackFood!';
+  String get welcomeToLaqily => locale.languageCode == 'ar' ? 'مرحباً بك في لاقيلي!' : 'Welcome to Laqily!';
   String get signInOrCreateAccount => locale.languageCode == 'ar' ? 'سجل الدخول أو أنشئ حساباً للاستمتاع بالعروض الحصرية والدفع الأسرع.' : 'Sign in or create an account to enjoy exclusive offers and faster checkout.';
   String get signIn => locale.languageCode == 'ar' ? 'تسجيل الدخول' : 'Sign In';
   String get createAccount => locale.languageCode == 'ar' ? 'إنشاء حساب' : 'Create Account';

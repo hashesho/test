@@ -12,11 +12,16 @@ import 'providers/locale_provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/rating_provider.dart';
 import 'providers/address_provider.dart';
+import 'providers/user_profile_provider.dart';
 import 'l10n/app_localizations.dart';
-import 'screens/cart_screen.dart';
-
-void main() {
-  runApp(const MyApp());
+import 'screens/firebase_test_screen.dart';
+import 'screens/simple_test_screen.dart';
+import 'services/firebase_service.dart';
+ 
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await FirebaseService.initialize();
+  runApp(const LaqilyApp());
 }
 
 class SplashWrapper extends StatelessWidget {
@@ -31,8 +36,8 @@ class SplashWrapper extends StatelessWidget {
   }
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class LaqilyApp extends StatelessWidget {
+  const LaqilyApp ({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -40,14 +45,19 @@ class MyApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider(create: (_) => CartProvider()),
         ChangeNotifierProvider(create: (_) => LocaleProvider()),
-        ChangeNotifierProvider(create: (_) => AuthProvider()),
-        ChangeNotifierProvider(create: (_) => RatingProvider()),
+        ChangeNotifierProvider(create: (_) => UserProfileProvider()),
         ChangeNotifierProvider(create: (_) => AddressProvider()),
+        ChangeNotifierProvider(create: (context) => AuthProvider(
+          cartProvider: Provider.of<CartProvider>(context, listen: false),
+          userProfileProvider: Provider.of<UserProfileProvider>(context, listen: false),
+          addressProvider: Provider.of<AddressProvider>(context, listen: false),
+        )),
+        ChangeNotifierProvider(create: (_) => RatingProvider()),
       ],
       child: Consumer<LocaleProvider>(
         builder: (context, localeProvider, child) {
           return MaterialApp(
-            title: 'StackFood Clone',
+            title: 'Laqily',
             debugShowCheckedModeBanner: false,
             theme: ThemeData(
               colorScheme: ColorScheme.fromSeed(
@@ -140,12 +150,16 @@ class _MainScreenState extends State<MainScreen> {
         const HomeScreen(),
         const ExploreScreen(),
         const ProfileScreen(),
+        const FirebaseTestScreen(), // Database setup screen
+        const SimpleTestScreen(),   // Role test screen
       ];
     } else {
       return [
         const HomeScreen(),
         const ExploreScreen(),
         const ProfileScreen(),
+        const FirebaseTestScreen(), // Database setup screen
+        const SimpleTestScreen(),   // Role test screen
       ];
     }
   }
@@ -178,6 +192,16 @@ class _MainScreenState extends State<MainScreen> {
           activeIcon: const Icon(Icons.person),
           label: l10n?.person ?? 'Profile',
         ),
+        BottomNavigationBarItem(
+          icon: const Icon(Icons.settings_outlined),
+          activeIcon: const Icon(Icons.settings),
+          label: 'Database',
+        ),
+        BottomNavigationBarItem(
+          icon: const Icon(Icons.person_search_outlined),
+          activeIcon: const Icon(Icons.person_search),
+          label: 'Role Test',
+        ),
       ];
     } else {
       return [
@@ -195,6 +219,16 @@ class _MainScreenState extends State<MainScreen> {
           icon: const Icon(Icons.person_outline),
           activeIcon: const Icon(Icons.person),
           label: 'Sign In',
+        ),
+        BottomNavigationBarItem(
+          icon: const Icon(Icons.settings_outlined),
+          activeIcon: const Icon(Icons.settings),
+          label: 'Database',
+        ),
+        BottomNavigationBarItem(
+          icon: const Icon(Icons.person_search_outlined),
+          activeIcon: const Icon(Icons.person_search),
+          label: 'Role Test',
         ),
       ];
     }

@@ -1,12 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.example.stackfood_clone">
+    package="com.example.laqily">
     
     <!-- Location permissions for GraphHopper distance calculation -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     
     <application
-        android:label="StackFood Clone"
+        android:label="Laqily"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

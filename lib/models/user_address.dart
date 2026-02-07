@@ -7,6 +7,7 @@ class UserAddress {
   final String notes;
   final bool isDefault;
   final DateTime createdAt;
+  final DateTime? updatedAt;
 
   UserAddress({
     required this.id,
@@ -17,6 +18,7 @@ class UserAddress {
     this.notes = '',
     this.isDefault = false,
     DateTime? createdAt,
+    this.updatedAt,
   }) : createdAt = createdAt ?? DateTime.now();
 
   factory UserAddress.fromJson(Map<String, dynamic> json) {
@@ -29,8 +31,15 @@ class UserAddress {
       notes: json['notes'] ?? '',
       isDefault: json['isDefault'] ?? false,
       createdAt: json['createdAt'] != null 
-          ? DateTime.fromMillisecondsSinceEpoch(json['createdAt'])
+          ? (json['createdAt'] is String 
+              ? DateTime.parse(json['createdAt'])
+              : DateTime.fromMillisecondsSinceEpoch(json['createdAt']))
           : DateTime.now(),
+      updatedAt: json['updatedAt'] != null 
+          ? (json['updatedAt'] is String 
+              ? DateTime.parse(json['updatedAt'])
+              : DateTime.fromMillisecondsSinceEpoch(json['updatedAt']))
+          : null,
     );
   }
 
@@ -43,7 +52,8 @@ class UserAddress {
       'street': street,
       'notes': notes,
       'isDefault': isDefault,
-      'createdAt': createdAt.millisecondsSinceEpoch,
+      'createdAt': createdAt.toIso8601String(),
+      'updatedAt': updatedAt?.toIso8601String(),
     };
   }
 
@@ -56,6 +66,7 @@ class UserAddress {
     String? notes,
     bool? isDefault,
     DateTime? createdAt,
+    DateTime? updatedAt,
   }) {
     return UserAddress(
       id: id ?? this.id,
@@ -66,6 +77,7 @@ class UserAddress {
       notes: notes ?? this.notes,
       isDefault: isDefault ?? this.isDefault,
       createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
@@ -76,6 +88,19 @@ class UserAddress {
     if (city.isNotEmpty) parts.add(city);
     if (notes.isNotEmpty) parts.add('($notes)');
     return parts.join(', ');
+  }
+  
+  Map<String, dynamic> toFirestore() {
+    return {
+      'nickname': nickname,
+      'city': city,
+      'neighborhood': neighborhood,
+      'street': street,
+      'notes': notes,
+      'isDefault': isDefault,
+      'createdAt': createdAt.toIso8601String(),
+      'updatedAt': DateTime.now().toIso8601String(),
+    };
   }
 
   String get shortAddress {

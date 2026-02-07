@@ -335,7 +335,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
       final addressProvider = Provider.of<AddressProvider>(context, listen: false);
       
       final address = UserAddress(
-        id: widget.address?.id ?? addressProvider.generateUniqueId(),
+        id: widget.address?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
         nickname: _nicknameController.text.trim(),
         city: _cityController.text.trim(),
         neighborhood: _neighborhoodController.text.trim(),
