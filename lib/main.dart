@@ -17,10 +17,14 @@ import 'l10n/app_localizations.dart';
 import 'screens/firebase_test_screen.dart';
 import 'screens/simple_test_screen.dart';
 import 'services/firebase_service.dart';
+import 'utils/offline_manager.dart';
+import 'services/notification_service.dart';
  
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await FirebaseService.initialize();
+  await OfflineManager().initialize();
+  await NotificationService().initialize();
   runApp(const LaqilyApp());
 }
 

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import '../services/firebase_service.dart';
 import '../utils/database_seeder.dart';
 import '../utils/complete_collections_setup.dart';
 import '../utils/admin_setup_helper.dart';
+import '../utils/responsive_utils.dart';
 
 class FirebaseTestScreen extends StatefulWidget {
   const FirebaseTestScreen({super.key});
@@ -317,179 +317,298 @@ class _FirebaseTestScreenState extends State<FirebaseTestScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = ResponsiveUtils.isMobile(context);
+    final padding = ResponsiveUtils.getResponsivePadding(context);
+    final buttonPadding = ResponsiveUtils.getResponsiveButtonPadding(context,
+      mobileHorizontal: 12.0,
+      mobileVertical: 10.0,
+    );
+    final fontSize = ResponsiveUtils.getResponsiveFontSize(context,
+      mobile: 14.0,
+      tablet: 16.0,
+    );
+    final iconSize = ResponsiveUtils.getResponsiveIconSize(context,
+      mobile: 18.0,
+      tablet: 20.0,
+    );
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Database Setup'),
+        title: Text(
+          'Database Setup',
+          style: TextStyle(fontSize: fontSize + 2),
+        ),
         backgroundColor: const Color(0xFF0FD529),
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
+      body: SafeArea(
         child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Auth Status
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.blue[50],
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.blue[200]!),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Authentication Status:',
-                      style: TextStyle(fontWeight: FontWeight.bold),
+          child: Padding(
+            padding: padding,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Auth Status Card
+                Card(
+                  elevation: ResponsiveUtils.getResponsiveElevation(context),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(
+                      ResponsiveUtils.getResponsiveBorderRadius(context),
                     ),
-                    const SizedBox(height: 8),
-                    Text(_authStatus),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-              
-              // Test Result Display
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.grey[100],
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.grey[300]!),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Test Results:',
-                      style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  child: Padding(
+                    padding: ResponsiveUtils.getResponsiveCardPadding(context),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.security,
+                              size: iconSize,
+                              color: Colors.blue,
+                            ),
+                            SizedBox(width: ResponsiveUtils.getResponsiveSpacing(context, mobile: 8.0)),
+                            Text(
+                              'Authentication Status:',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: fontSize,
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: ResponsiveUtils.getResponsiveSpacing(context)),
+                        Text(
+                          _authStatus,
+                          style: TextStyle(fontSize: fontSize - 1),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 8),
-                    Text(_testResult),
-                  ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 20),
-              
-              // Test Buttons
-              ElevatedButton(
-                onPressed: _isLoading ? null : _testAuth,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.purple,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
+                SizedBox(height: ResponsiveUtils.getResponsiveSpacing(context, mobile: 16.0)),
+
+                // Test Result Card
+                Card(
+                  elevation: ResponsiveUtils.getResponsiveElevation(context),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(
+                      ResponsiveUtils.getResponsiveBorderRadius(context),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: ResponsiveUtils.getResponsiveCardPadding(context),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.analytics,
+                              size: iconSize,
+                              color: Colors.orange,
+                            ),
+                            SizedBox(width: ResponsiveUtils.getResponsiveSpacing(context, mobile: 8.0)),
+                            Text(
+                              'Test Results:',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: fontSize,
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: ResponsiveUtils.getResponsiveSpacing(context)),
+                        Text(
+                          _testResult,
+                          style: TextStyle(fontSize: fontSize - 1),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-                child: _isLoading
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : const Text('Test Authentication'),
-              ),
-              const SizedBox(height: 12),
-              
-              ElevatedButton(
-                onPressed: _isLoading ? null : _testWrite,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.blue,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
+                SizedBox(height: ResponsiveUtils.getResponsiveSpacing(context, mobile: 20.0)),
+
+                // Test Buttons Grid (responsive)
+                ResponsiveUtils.responsiveBuilder(
+                  mobile: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: _buildTestButtons(context, isMobile),
+                  ),
+                  tablet: GridView.count(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: ResponsiveUtils.getResponsiveSpacing(context),
+                    mainAxisSpacing: ResponsiveUtils.getResponsiveSpacing(context),
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    children: _buildTestButtons(context, isMobile),
+                  ),
+                  desktop: GridView.count(
+                    crossAxisCount: 3,
+                    crossAxisSpacing: ResponsiveUtils.getResponsiveSpacing(context),
+                    mainAxisSpacing: ResponsiveUtils.getResponsiveSpacing(context),
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    children: _buildTestButtons(context, isMobile),
+                  ),
                 ),
-                child: _isLoading
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : const Text('Test Write Data'),
-              ),
-              const SizedBox(height: 12),
-              
-              ElevatedButton(
-                onPressed: _isLoading ? null : _testRead,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.orange,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
+                SizedBox(height: ResponsiveUtils.getResponsiveSpacing(context, mobile: 20.0)),
+
+                // Refresh Auth Status
+                TextButton.icon(
+                  onPressed: _checkAuthStatus,
+                  icon: Icon(Icons.refresh, size: iconSize),
+                  label: Text(
+                    'Refresh Auth Status',
+                    style: TextStyle(fontSize: fontSize),
+                  ),
                 ),
-                child: _isLoading
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : const Text('Test Read Data'),
-              ),
-              const SizedBox(height: 12),
-              
-              ElevatedButton(
-                onPressed: _isLoading ? null : _testDelete,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.red,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-                child: _isLoading
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : const Text('Test Delete Data'),
-              ),
-              const SizedBox(height: 12),
-              
-              // Seed Database Button
-              ElevatedButton(
-                onPressed: _isLoading ? null : _seedDatabase,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.green,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-                child: _isLoading
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : const Text('🌱 Seed Database with Test Data'),
-              ),
-              const SizedBox(height: 12),
-              
-              // Complete Collections Button
-              ElevatedButton(
-                onPressed: _isLoading ? null : _setupCompleteCollections,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.indigo,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-                child: _isLoading
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : const Text('🎯 Setup Complete Collections'),
-              ),
-              const SizedBox(height: 12),
-              
-              // Create Admin User Button
-              ElevatedButton(
-                onPressed: _isLoading ? null : _createAdminUser,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.red,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-                child: _isLoading
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : const Text('🔑 Create Admin User'),
-              ),
-              const SizedBox(height: 12),
-              
-              // Test Full Cycle Button
-              ElevatedButton(
-                onPressed: _isLoading ? null : _testFullCycle,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0FD529),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-                child: _isLoading
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : const Text('Test Full Cycle (Write → Read → Delete)'),
-              ),
-              const SizedBox(height: 20),
-              
-              // Refresh Auth Status
-              TextButton(
-                onPressed: _checkAuthStatus,
-                child: const Text('Refresh Auth Status'),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
+    );
+  }
+
+  List<Widget> _buildTestButtons(BuildContext context, bool isMobile) {
+    final buttonPadding = ResponsiveUtils.getResponsiveButtonPadding(context,
+      mobileHorizontal: 12.0,
+      mobileVertical: 10.0,
+    );
+    final fontSize = context.responsiveFontSize(mobile: 14.0, tablet: 16.0);
+
+    final buttons = [
+      _buildTestButton(
+        context: context,
+        onPressed: _testAuth,
+        label: 'Test Authentication',
+        color: Colors.purple,
+        icon: Icons.security,
+        isLoading: _isLoading,
+        padding: buttonPadding,
+        fontSize: fontSize,
+      ),
+      _buildTestButton(
+        context: context,
+        onPressed: _testWrite,
+        label: 'Test Write Data',
+        color: Colors.blue,
+        icon: Icons.edit,
+        isLoading: _isLoading,
+        padding: buttonPadding,
+        fontSize: fontSize,
+      ),
+      _buildTestButton(
+        context: context,
+        onPressed: _testRead,
+        label: 'Test Read Data',
+        color: Colors.orange,
+        icon: Icons.visibility,
+        isLoading: _isLoading,
+        padding: buttonPadding,
+        fontSize: fontSize,
+      ),
+      _buildTestButton(
+        context: context,
+        onPressed: _testDelete,
+        label: 'Test Delete Data',
+        color: Colors.red,
+        icon: Icons.delete,
+        isLoading: _isLoading,
+        padding: buttonPadding,
+        fontSize: fontSize,
+      ),
+      _buildTestButton(
+        context: context,
+        onPressed: _seedDatabase,
+        label: '🌱 Seed Database',
+        color: Colors.green,
+        icon: Icons.grass,
+        isLoading: _isLoading,
+        padding: buttonPadding,
+        fontSize: fontSize,
+      ),
+      _buildTestButton(
+        context: context,
+        onPressed: _setupCompleteCollections,
+        label: '🎯 Setup Collections',
+        color: Colors.indigo,
+        icon: Icons.build,
+        isLoading: _isLoading,
+        padding: buttonPadding,
+        fontSize: fontSize,
+      ),
+      _buildTestButton(
+        context: context,
+        onPressed: _createAdminUser,
+        label: '🔑 Create Admin',
+        color: Colors.red.shade700,
+        icon: Icons.admin_panel_settings,
+        isLoading: _isLoading,
+        padding: buttonPadding,
+        fontSize: fontSize,
+      ),
+      _buildTestButton(
+        context: context,
+        onPressed: _testFullCycle,
+        label: 'Test Full Cycle',
+        color: const Color(0xFF0FD529),
+        icon: Icons.loop,
+        isLoading: _isLoading,
+        padding: buttonPadding,
+        fontSize: fontSize,
+      ),
+    ];
+
+    // Add spacing between buttons for mobile layout
+    if (isMobile) {
+      return buttons.expand((button) => [button, SizedBox(height: ResponsiveUtils.getResponsiveSpacing(context))]).toList()..removeLast();
+    }
+
+    return buttons;
+  }
+
+  Widget _buildTestButton({
+    required BuildContext context,
+    required VoidCallback? onPressed,
+    required String label,
+    required Color color,
+    required IconData icon,
+    required bool isLoading,
+    required EdgeInsets padding,
+    required double fontSize,
+  }) {
+    return ElevatedButton(
+      onPressed: isLoading ? null : onPressed,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: color,
+        foregroundColor: Colors.white,
+        padding: padding,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(
+            ResponsiveUtils.getResponsiveBorderRadius(context, mobile: 8.0),
+          ),
+        ),
+        elevation: ResponsiveUtils.getResponsiveElevation(context),
+      ),
+      child: isLoading
+          ? SizedBox(
+              height: ResponsiveUtils.getResponsiveIconSize(context, mobile: 20.0),
+              width: ResponsiveUtils.getResponsiveIconSize(context, mobile: 20.0),
+              child: const CircularProgressIndicator(color: Colors.white, strokeWidth: 2.0),
+            )
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: ResponsiveUtils.getResponsiveIconSize(context, mobile: 18.0)),
+                SizedBox(width: ResponsiveUtils.getResponsiveSpacing(context, mobile: 8.0)),
+                Text(
+                  label,
+                  style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w500),
+                ),
+              ],
+            ),
     );
   }
 }

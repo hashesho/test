@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart';
+import 'package:firebase_core/firebase_core.dart';
+import '../utils/app_exceptions.dart';
 
 class FirebaseService {
   static const String _baseUrl = 'https://firestore.googleapis.com/v1/projects';
@@ -11,8 +13,25 @@ class FirebaseService {
   static String? _idToken;
   
   static Future<void> initialize() async {
-    if (kDebugMode) {
-      print('✅ Firebase Firestore service initialized');
+    try {
+      // Initialize Firebase
+      await Firebase.initializeApp(
+        options: const FirebaseOptions(
+          apiKey: _apiKey,
+          appId: '1:123456789012:web:abcdef123456', // This will be replaced by actual app ID
+          messagingSenderId: '123456789012',
+          projectId: _projectId,
+        ),
+      );
+
+      if (kDebugMode) {
+        print('✅ Firebase initialized successfully');
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        print('❌ Firebase initialization failed: $e');
+      }
+      throw AppException.unknown('Failed to initialize Firebase', originalError: e);
     }
   }
   
@@ -42,11 +61,12 @@ class FirebaseService {
         
         return data;
       } else {
-        throw Exception(data['error']['message'] ?? 'Sign in failed');
+        final errorMessage = data['error']['message'] ?? 'Sign in failed';
+        throw AppException.auth(errorMessage, originalError: data);
       }
     } catch (e) {
       if (kDebugMode) print('❌ Sign in error: $e');
-      throw Exception('Sign in failed: $e');
+      throw AppException.network('Sign in failed: Network error', originalError: e);
     }
   }
   
@@ -75,11 +95,12 @@ class FirebaseService {
         
         return data;
       } else {
-        throw Exception(data['error']['message'] ?? 'Sign up failed');
+        final errorMessage = data['error']['message'] ?? 'Sign up failed';
+        throw AppException.auth(errorMessage, originalError: data);
       }
     } catch (e) {
       if (kDebugMode) print('❌ Sign up error: $e');
-      throw Exception('Sign up failed: $e');
+      throw AppException.network('Sign up failed: Network error', originalError: e);
     }
   }
   
@@ -120,7 +141,7 @@ class FirebaseService {
   // Firestore Database Operations
   static Future<void> setData(String path, Map<String, dynamic> data) async {
     if (_idToken == null) {
-      throw Exception('User not authenticated - please sign in first');
+      throw AppException.auth('User not authenticated - please sign in first');
     }
     
     // Use correct Firestore REST API structure
@@ -144,13 +165,13 @@ class FirebaseService {
     if (kDebugMode) print('🔥 Firestore SET response: ${response.statusCode} - ${response.body}');
     
     if (response.statusCode != 200) {
-      throw Exception('Failed to set document: ${response.statusCode} - ${response.body}');
+      throw AppException.firestore('Failed to set document: ${response.statusCode}', originalError: response.body);
     }
   }
   
   static Future<Map<String, dynamic>?> getData(String path) async {
     if (_idToken == null) {
-      throw Exception('User not authenticated - please sign in first');
+      throw AppException.auth('User not authenticated - please sign in first');
     }
     
     // Use correct Firestore REST API structure
@@ -183,12 +204,12 @@ class FirebaseService {
       return null; // Document doesn't exist
     }
     
-    throw Exception('Failed to get document: ${response.statusCode} - ${response.body}');
+    throw AppException.firestore('Failed to get document: ${response.statusCode}', originalError: response.body);
   }
   
   static Future<void> updateData(String path, Map<String, dynamic> data) async {
     if (_idToken == null) {
-      throw Exception('User not authenticated - please sign in first');
+      throw AppException.auth('User not authenticated - please sign in first');
     }
     
     // Use correct Firestore REST API structure
@@ -208,13 +229,13 @@ class FirebaseService {
     );
     
     if (response.statusCode != 200) {
-      throw Exception('Failed to update document: ${response.statusCode} - ${response.body}');
+      throw AppException.firestore('Failed to update document: ${response.statusCode}', originalError: response.body);
     }
   }
   
   static Future<void> deleteData(String path) async {
     if (_idToken == null) {
-      throw Exception('User not authenticated - please sign in first');
+      throw AppException.auth('User not authenticated - please sign in first');
     }
     
     // Use correct Firestore REST API structure
@@ -229,7 +250,7 @@ class FirebaseService {
     );
     
     if (response.statusCode != 200 && response.statusCode != 204) {
-      throw Exception('Failed to delete document: ${response.statusCode} - ${response.body}');
+      throw AppException.firestore('Failed to delete document: ${response.statusCode}', originalError: response.body);
     }
   }
   

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../services/firebase_service.dart';
 import '../services/user_profile_service.dart';
 import 'cart_provider.dart';
@@ -11,6 +12,9 @@ class AuthProvider extends ChangeNotifier {
   static const String _userIdKey = 'user_id';
   static const String _emailKey = 'user_email';
   static const String _tokenKey = 'auth_token';
+  
+  // Secure storage for sensitive data (tokens)
+  final FlutterSecureStorage _secureStorage = const FlutterSecureStorage();
   
   bool _isLoggedIn = false;
   bool _isInitialized = false;
@@ -44,7 +48,10 @@ class AuthProvider extends ChangeNotifier {
       _isLoggedIn = prefs.getBool(_authKey) ?? false;
       _userId = prefs.getString(_userIdKey);
       _email = prefs.getString(_emailKey);
-      _token = prefs.getString(_tokenKey);
+      
+      // Load token from secure storage
+      _token = await _secureStorage.read(key: _tokenKey);
+      
       _isInitialized = true;
       notifyListeners();
     } catch (e) {
@@ -65,12 +72,14 @@ class AuthProvider extends ChangeNotifier {
         _email = email;
         _token = result['idToken'];
         
-        // Save to local storage
+        // Save to local storage (non-sensitive data)
         final prefs = await SharedPreferences.getInstance();
         await prefs.setBool(_authKey, true);
         await prefs.setString(_userIdKey, _userId!);
         await prefs.setString(_emailKey, _email!);
-        await prefs.setString(_tokenKey, _token!);
+        
+        // Save token to secure storage
+        await _secureStorage.write(key: _tokenKey, value: _token!);
         
         notifyListeners();
         
@@ -112,12 +121,14 @@ class AuthProvider extends ChangeNotifier {
         _email = result['email'];
         _token = result['idToken'];
         
-        // Save to local storage
+        // Save to local storage (non-sensitive data)
         final prefs = await SharedPreferences.getInstance();
         await prefs.setBool(_authKey, true);
         await prefs.setString(_userIdKey, _userId!);
         await prefs.setString(_emailKey, _email!);
-        await prefs.setString(_tokenKey, _token!);
+        
+        // Save token to secure storage
+        await _secureStorage.write(key: _tokenKey, value: _token!);
         
         notifyListeners();
         
@@ -198,6 +209,9 @@ class AuthProvider extends ChangeNotifier {
       _userId = null;
       _email = null;
       _token = null;
+      
+      // Clear stored data
+      await _secureStorage.delete(key: _tokenKey);
       
       // Clear cart when user logs out
       if (_cartProvider != null) {

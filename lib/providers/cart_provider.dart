@@ -5,6 +5,7 @@ import '../models/cart_item.dart';
 import '../models/food_item.dart';
 import '../config/cart_config.dart';
 import '../services/firebase_service.dart';
+import '../utils/offline_manager.dart';
 import 'auth_provider.dart';
 
 class CartProvider extends ChangeNotifier {
