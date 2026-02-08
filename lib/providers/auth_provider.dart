@@ -1,15 +1,17 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'address_provider.dart';
 
 class AuthProvider extends ChangeNotifier {
   static const String _authKey = 'is_logged_in';
   bool _isLoggedIn = false;
   bool _isInitialized = false;
+  final AddressProvider? _addressProvider;
 
   bool get isLoggedIn => _isLoggedIn;
   bool get isInitialized => _isInitialized;
 
-  AuthProvider() {
+  AuthProvider({AddressProvider? addressProvider}) : _addressProvider = addressProvider {
     _loadAuthState();
   }
 
@@ -39,8 +41,14 @@ class AuthProvider extends ChangeNotifier {
 
   Future<void> logout() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
       _isLoggedIn = false;
+      
+      // Clear addresses when user logs out
+      if (_addressProvider != null) {
+        await _addressProvider!.onUserSignOut();
+      }
+      
+      final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_authKey, false);
       notifyListeners();
     } catch (e) {

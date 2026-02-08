@@ -186,6 +186,28 @@ class AddressProvider extends ChangeNotifier {
     return DateTime.now().millisecondsSinceEpoch.toString() + _addresses.length.toString();
   }
 
+  // Clear addresses when user logs out
+  Future<void> onUserSignOut() async {
+    try {
+      // Clear all addresses from memory
+      _addresses.clear();
+      _defaultAddressId = null;
+      
+      // Clear from storage
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_addressesKey);
+      await prefs.remove(_defaultAddressKey);
+      
+      notifyListeners();
+      
+      if (kDebugMode) {
+        print('✅ Cleared all addresses on logout');
+      }
+    } catch (e) {
+      if (kDebugMode) print('Error clearing addresses on logout: $e');
+    }
+  }
+
   // Get address count
   int get addressCount => _addresses.length;
 
