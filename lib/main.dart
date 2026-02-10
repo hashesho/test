@@ -7,11 +7,13 @@ import 'screens/explore_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/splash_screen.dart';
 import 'screens/auth_popup.dart';
-import 'providers/cart_provider.dart';
-import 'providers/locale_provider.dart';
-import 'providers/auth_provider.dart';
-import 'providers/rating_provider.dart';
-import 'providers/address_provider.dart';
+import '../providers/cart_provider.dart';
+import '../providers/locale_provider.dart';
+import '../providers/auth_provider.dart';
+import '../providers/rating_provider.dart';
+import '../providers/address_provider.dart';
+import '../providers/restaurant_provider.dart';
+import '../providers/menu_provider.dart';
 import 'l10n/app_localizations.dart';
 import 'screens/cart_screen.dart';
 
@@ -45,6 +47,8 @@ class MyApp extends StatelessWidget {
           addressProvider: Provider.of<AddressProvider>(context, listen: false),
         )),
         ChangeNotifierProvider(create: (_) => RatingProvider()),
+        ChangeNotifierProvider(create: (_) => RestaurantProvider()),
+        ChangeNotifierProvider(create: (_) => MenuProvider()),
       ],
       child: Consumer<LocaleProvider>(
         builder: (context, localeProvider, child) {

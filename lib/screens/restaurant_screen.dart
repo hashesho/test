@@ -1,21 +1,24 @@
-import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:http/http.dart' as http;
+import 'package:url_launcher/url_launcher.dart';
 import 'dart:convert';
 import 'package:geolocator/geolocator.dart';
+import 'package:shimmer/shimmer.dart';
 import '../models/restaurant.dart';
 import '../models/food_item.dart';
 import '../models/cart_item.dart';
 import '../widgets/food_item_card.dart';
 import '../widgets/add_to_cart_button.dart';
 import '../widgets/simple_rating_button.dart';
+import '../widgets/loading_states.dart';
 import '../providers/locale_provider.dart';
 import '../providers/cart_provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/rating_provider.dart';
+import '../providers/menu_provider.dart';
 import '../l10n/app_localizations.dart';
 import 'cart_screen.dart';
 import 'sign_in_screen.dart';
@@ -37,7 +40,7 @@ class RestaurantScreen extends StatefulWidget {
 class _RestaurantScreenState extends State<RestaurantScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  String selectedCategory = 'All';
+  final ScrollController _scrollController = ScrollController();
   
   // Location and distance variables
   Position? _userPosition;
@@ -49,174 +52,38 @@ class _RestaurantScreenState extends State<RestaurantScreen>
   final String restaurantAddress = '123 Food Street, Al-Hasakah, Syria';
   final double restaurantLatitude = 36.5046; // Al-Hasakah, Syria coordinates
   final double restaurantLongitude = 40.7465;
-  final String restaurantOpeningHours = 'Mon-Sun: 9:00 AM - 11:00 PM';
-  final List<FoodItem> foodItems = [
-    FoodItem(
-      id: '1',
-      name: 'Margherita Pizza',
-      description: 'Fresh tomatoes, mozzarella, basil',
-      imageUrl: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=400',
-      price: 32475,
-      category: 'Pizza',
-      ingredients: ['Tomatoes', 'Mozzarella', 'Basil', 'Olive Oil'],
-      allergens: ['Dairy', 'Gluten'],
-      isAvailable: true,
-      isVegetarian: true,
-      isVegan: false,
-      preparationTime: 20,
-      rating: 4.8,
-      reviewCount: 156,
-      variations: [],
-    ),
-    FoodItem(
-      id: '2',
-      name: 'Pepperoni Pizza',
-      description: 'Pepperoni, mozzarella, tomato sauce',
-      imageUrl: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=400',
-      price: 37475,
-      category: 'Pizza',
-      ingredients: ['Pepperoni', 'Mozzarella', 'Tomato Sauce', 'Dough'],
-      allergens: ['Dairy', 'Gluten'],
-      isAvailable: true,
-      isVegetarian: false,
-      isVegan: false,
-      preparationTime: 20,
-      rating: 4.7,
-      reviewCount: 203,
-      variations: [],
-    ),
-    FoodItem(
-      id: '3',
-      name: 'Caesar Salad',
-      description: 'Romaine lettuce, parmesan, croutons',
-      imageUrl: 'https://images.unsplash.com/photo-1550304963-5e7f4b8c5c0e?w=400',
-      price: 22475,
-      category: 'Salads',
-      ingredients: ['Romaine Lettuce', 'Parmesan', 'Croutons', 'Caesar Dressing'],
-      allergens: ['Dairy', 'Eggs', 'Fish'],
-      isAvailable: true,
-      isVegetarian: true,
-      isVegan: false,
-      preparationTime: 10,
-      rating: 4.5,
-      reviewCount: 89,
-      variations: [],
-    ),
-    FoodItem(
-      id: '4',
-      name: 'Classic Burger',
-      description: 'Beef patty, lettuce, tomato, onion',
-      imageUrl: 'https://images.unsplash.com/photo-1568901346375-23c450c58cd?w=400',
-      price: 27475,
-      category: 'Burgers',
-      ingredients: ['Beef Patty', 'Lettuce', 'Tomato', 'Onion', 'Burger Bun'],
-      allergens: ['Gluten', 'Eggs'],
-      isAvailable: true,
-      isVegetarian: false,
-      isVegan: false,
-      preparationTime: 15,
-      rating: 4.6,
-      reviewCount: 142,
-      variations: [],
-    ),
+  final List<String> categories = [
+    'All', 'Pizza', 'Burger', 'Sushi', 'Chinese', 'Italian', 'Mexican', 'Indian', 'Thai'
   ];
 
-  final List<FoodItem> foodItemsAr = [
-    FoodItem(
-      id: '1',
-      name: 'بيتزا مارجريتا',
-      description: 'طماطم طازجة، موزاريلا، ريحان',
-      imageUrl: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=400',
-      price: 32475,
-      category: 'بيتزا',
-      ingredients: ['طماطم', 'موزاريلا', 'ريحان', 'زيت زيتون'],
-      allergens: ['ألبان', 'جلوتين'],
-      isAvailable: true,
-      isVegetarian: true,
-      isVegan: false,
-      preparationTime: 20,
-      rating: 4.8,
-      reviewCount: 156,
-      variations: [],
-    ),
-    FoodItem(
-      id: '2',
-      name: 'بيتزا بيبروني',
-      description: 'بيبروني، موزاريلا، صلصة طماطم',
-      imageUrl: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=400',
-      price: 37475,
-      category: 'بيتزا',
-      ingredients: ['بيبروني', 'موزاريلا', 'صلصة طماطم', 'عجين'],
-      allergens: ['ألبان', 'جلوتين'],
-      isAvailable: true,
-      isVegetarian: false,
-      isVegan: false,
-      preparationTime: 20,
-      rating: 4.7,
-      reviewCount: 203,
-      variations: [],
-    ),
-    FoodItem(
-      id: '3',
-      name: 'سلطة سيزر',
-      description: 'خس روماني، بارميزان، كروتون',
-      imageUrl: 'https://images.unsplash.com/photo-1550304963-5e7f4b8c5c0e?w=400',
-      price: 22475,
-      category: 'سلطات',
-      ingredients: ['خس روماني', 'بارميزان', 'كروتون', 'صلصة سيزر'],
-      allergens: ['ألبان', 'بيض', 'سمك'],
-      isAvailable: true,
-      isVegetarian: true,
-      isVegan: false,
-      preparationTime: 10,
-      rating: 4.5,
-      reviewCount: 89,
-      variations: [],
-    ),
-    FoodItem(
-      id: '4',
-      name: 'برجر كلاسيك',
-      description: 'لحم بقري، خس، طماطم، بصل',
-      imageUrl: 'https://images.unsplash.com/photo-1568901346375-23c450c58cd?w=400',
-      price: 27475,
-      category: 'برجر',
-      ingredients: ['لحم بقري', 'خس', 'طماطم', 'بصل', 'خبز برجر'],
-      allergens: ['جلوتين', 'بيض'],
-      isAvailable: true,
-      isVegetarian: false,
-      isVegan: false,
-      preparationTime: 15,
-      rating: 4.6,
-      reviewCount: 142,
-      variations: [],
-    ),
+  final List<String> categoriesAr = [
+    'الكل', 'بيتزا', 'برجر', 'سوشي', 'صيني', 'إيطالي', 'مكسيكي', 'هندي', 'تايلاندي'
   ];
 
-  List<FoodItem> get foodItemsList {
+  List<String> get categoriesList {
     final localeProvider = Provider.of<LocaleProvider>(context, listen: false);
-    return localeProvider.isArabic() ? foodItemsAr : foodItems;
-  }
-
-  List<String> get categories {
-    final cats = ['All', ...foodItemsList.map((item) => item.category).toSet()];
-    return cats;
-  }
-
-  List<FoodItem> get filteredFoodItems {
-    if (selectedCategory == 'All' || selectedCategory == 'الكل') {
-      return foodItemsList;
-    }
-    return foodItemsList.where((item) => item.category == selectedCategory).toList();
+    return localeProvider.isArabic() ? categoriesAr : categories;
   }
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: categories.length, vsync: this);
     
-    // Initialize RatingProvider
+    // Setup scroll listener for infinite scrolling
+    _scrollController.addListener(() {
+      if (!_scrollController.hasClients) return;
+      
+      if (_scrollController.position.pixels >= 
+          _scrollController.position.maxScrollExtent - 200) {
+        _loadMoreMenuItems();
+      }
+    });
+    
+    // Initialize RatingProvider and load menu items
     WidgetsBinding.instance.addPostFrameCallback((_) {
       Provider.of<RatingProvider>(context, listen: false).loadRatings();
+      Provider.of<MenuProvider>(context, listen: false)
+          .loadMenuItems(widget.restaurant.id);
     });
     
     // Get user location and calculate distance
@@ -226,7 +93,20 @@ class _RestaurantScreenState extends State<RestaurantScreen>
   @override
   void dispose() {
     _tabController.dispose();
+    _scrollController.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadMoreMenuItems() async {
+    final menuProvider = Provider.of<MenuProvider>(context, listen: false);
+    if (!menuProvider.hasReachedEnd && !menuProvider.isLoading) {
+      await menuProvider.loadMoreItems();
+    }
+  }
+
+  Future<void> _onCategorySelected(String category) async {
+    final menuProvider = Provider.of<MenuProvider>(context, listen: false);
+    await menuProvider.filterByCategory(category);
   }
 
   // Location methods
@@ -317,9 +197,12 @@ class _RestaurantScreenState extends State<RestaurantScreen>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final isArabic = context.watch<LocaleProvider>().isArabic();
-    if (!categories.contains(selectedCategory)) {
-      selectedCategory = categories.first;
-      _tabController = TabController(length: categories.length, vsync: this);
+    if (!categoriesList.contains(Provider.of<MenuProvider>(context, listen: false).selectedCategory)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) { // Add safety check
+          _onCategorySelected('All');
+        }
+      });
     }
     
     return Scaffold(
@@ -338,131 +221,142 @@ class _RestaurantScreenState extends State<RestaurantScreen>
             ),
           ),
           SliverToBoxAdapter(
-            child: _buildCategoryTabs(),
+            child: Consumer<MenuProvider>(
+              builder: (context, menuProvider, child) {
+                return _buildCategoryTabs(menuProvider);
+              },
+            ),
           ),
           SliverPadding(
             padding: const EdgeInsets.all(16),
-            sliver: SliverList(
-              delegate: SliverChildBuilderDelegate(
-                (context, index) {
-                  final foodItem = filteredFoodItems[index];
-                  return FoodItemCard(
-                    cartItem: CartItem(
-                      id: foodItem.id,
-                      foodItem: foodItem,
-                      quantity: 1,
-                      selectedOptions: [],
-                      specialInstructions: '',
-                      totalPrice: foodItem.price,
-                    ),
-                    onTap: () {
-                      // Show food item details
-                    },
-                    onAddToCart: () {
-                      final authProvider = Provider.of<AuthProvider>(context, listen: false);
-                      final isLoggedIn = authProvider.isLoggedIn;
-                      
-                      if (isLoggedIn) {
-                        final cart = Provider.of<CartProvider>(context, listen: false);
-                        
-                        // Check if we can add items from this restaurant
-                        if (!cart.canAddItemFromRestaurant(widget.restaurant.id, widget.restaurant.name)) {
-                          // Show error message for multiple restaurants
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Cannot add items from multiple restaurants. Your cart contains items from ${cart.currentRestaurantName}. Please clear your cart first.'),
-                              duration: const Duration(seconds: 3),
-                              backgroundColor: Colors.red,
-                            ),
-                          );
-                          return;
-                        }
-                        
-                        try {
-                          cart.addItem(
-                            foodItem,
-                            widget.restaurant.id,
-                            widget.restaurant.name,
-                            quantity: 1,
-                            selectedOptions: [],
-                            specialInstructions: '',
-                          );
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('${foodItem.name} ${CartConfig.itemAddedMessage}'),
-                              duration: CartConfig.snackBarDuration,
-                            ),
-                          );
-                        } catch (e) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(e.toString()),
-                              duration: const Duration(seconds: 3),
-                              backgroundColor: Colors.red,
-                            ),
-                          );
-                        }
-                      } else {
-                        showDialog(
-                          context: context,
-                          builder: (context) => AlertDialog(
-                            title: Text(CartConfig.signInRequiredTitle),
-                            content: Text(CartConfig.signInRequiredMessage),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(context),
-                                child: Text(CartConfig.cancelButtonText),
-                              ),
-                              TextButton(
-                                onPressed: () {
-                                  Navigator.pop(context);
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) => SignInScreen(
-                                        onSignInSuccess: () {
-                                          Navigator.pop(context);
-                                          final authProvider = Provider.of<AuthProvider>(context, listen: false);
-                                          authProvider.login();
-                                        },
-                                      ),
-                                    ),
-                                  );
-                                },
-                                child: Text(CartConfig.signInButtonText),
-                              ),
-                            ],
-                          ),
-                        );
-                      }
-                    },
+            sliver: Consumer<MenuProvider>(
+              builder: (context, menuProvider, child) {
+                if (menuProvider.isLoading && menuProvider.menuItems.isEmpty) {
+                  return SliverToBoxAdapter(
+                    child: _buildMenuLoadingState(),
                   );
-                },
-                childCount: filteredFoodItems.length,
-              ),
+                }
+
+                if (menuProvider.error != null) {
+                  return SliverToBoxAdapter(
+                    child: _buildMenuErrorState(menuProvider.error!),
+                  );
+                }
+
+                if (menuProvider.menuItems.isEmpty) {
+                  return SliverToBoxAdapter(
+                    child: _buildMenuEmptyState(),
+                  );
+                }
+
+                return SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) {
+                      if (index == menuProvider.menuItems.length) {
+                        return _buildLoadingIndicator();
+                      }
+
+                      final foodItem = menuProvider.menuItems[index];
+                      return FoodItemCard(
+                        cartItem: CartItem(
+                          id: foodItem.id,
+                          foodItem: foodItem,
+                          quantity: 1,
+                          selectedOptions: [],
+                          specialInstructions: '',
+                          totalPrice: foodItem.price,
+                        ),
+                        onTap: () {
+                          // Show food item details
+                        },
+                        onAddToCart: () {
+                          final authProvider = Provider.of<AuthProvider>(context, listen: false);
+                          final isLoggedIn = authProvider.isLoggedIn;
+                          
+                          if (isLoggedIn) {
+                            final cart = Provider.of<CartProvider>(context, listen: false);
+                            
+                            // Check if we can add items from this restaurant
+                            if (!cart.canAddItemFromRestaurant(widget.restaurant.id, widget.restaurant.name)) {
+                              // Show error message for multiple restaurants
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Cannot add items from multiple restaurants. Your cart contains items from ${cart.currentRestaurantName}. Please clear your cart first.'),
+                                  duration: const Duration(seconds: 3),
+                                  backgroundColor: Colors.red,
+                                ),
+                              );
+                              return;
+                            }
+                            
+                            try {
+                              cart.addItem(
+                                foodItem,
+                                widget.restaurant.id,
+                                widget.restaurant.name,
+                                quantity: 1,
+                                selectedOptions: [],
+                                specialInstructions: '',
+                              );
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('${foodItem.name} ${CartConfig.itemAddedMessage}'),
+                                  duration: CartConfig.snackBarDuration,
+                                ),
+                              );
+                            } catch (e) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(e.toString()),
+                                  duration: const Duration(seconds: 3),
+                                  backgroundColor: Colors.red,
+                                ),
+                              );
+                            }
+                          } else {
+                            showDialog(
+                              context: context,
+                              builder: (context) => AlertDialog(
+                                title: Text(CartConfig.signInRequiredTitle),
+                                content: Text(CartConfig.signInRequiredMessage),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(context),
+                                    child: Text(CartConfig.cancelButtonText),
+                                  ),
+                                  TextButton(
+                                    onPressed: () {
+                                      Navigator.pop(context);
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (context) => SignInScreen(
+                                            onSignInSuccess: () {
+                                              Navigator.pop(context);
+                                              final authProvider = Provider.of<AuthProvider>(context, listen: false);
+                                              authProvider.login();
+                                            },
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                    child: Text(CartConfig.signInButtonText),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }
+                        },
+                      );
+                    },
+                    childCount: menuProvider.menuItems.length + (menuProvider.hasReachedEnd ? 0 : 1),
+                  ),
+                );
+              },
             ),
           ),
         ],
       ),
-      floatingActionButton: Builder(
-        builder: (context) {
-          return Consumer<CartProvider>(
-            builder: (context, cart, child) {
-              return AddToCartButton(
-                itemCount: cart.itemCount,
-                totalPrice: cart.subtotal,
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (context) => const CartScreen()),
-                  );
-                },
-              );
-            },
-          );
-        },
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
     );
   }
 
@@ -665,7 +559,9 @@ class _RestaurantScreenState extends State<RestaurantScreen>
     );
   }
 
-  Widget _buildCategoryTabs() {
+  Widget _buildCategoryTabs(MenuProvider menuProvider) {
+    final categories = menuProvider.getAvailableCategories();
+    
     return Container(
       height: 50,
       margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -674,17 +570,12 @@ class _RestaurantScreenState extends State<RestaurantScreen>
         itemCount: categories.length,
         itemBuilder: (context, index) {
           final category = categories[index];
-          final isSelected = selectedCategory == category;
+          final isSelected = menuProvider.selectedCategory == category;
           
           return Container(
             margin: const EdgeInsets.only(right: 12),
             child: GestureDetector(
-              onTap: () {
-                setState(() {
-                  selectedCategory = category;
-                  _tabController.animateTo(index);
-                });
-              },
+              onTap: () => _onCategorySelected(category),
               child: Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
@@ -710,6 +601,36 @@ class _RestaurantScreenState extends State<RestaurantScreen>
       ),
     );
   }
+  Widget _buildLoadingIndicator() {
+    return LoadingStates.buildSmallLoadingIndicator();
+  }
+
+  Widget _buildMenuLoadingState() {
+    return LoadingStates.buildShimmerList(itemCount: 3);
+  }
+
+  Widget _buildMenuItemShimmer() {
+    return LoadingStates.buildShimmer(height: 120);
+  }
+
+  Widget _buildMenuErrorState(String error) {
+    return LoadingStates.buildError(
+      error: error,
+      onRetry: () {
+        final menuProvider = Provider.of<MenuProvider>(context, listen: false);
+        menuProvider.refresh();
+      },
+    );
+  }
+
+  Widget _buildMenuEmptyState() {
+    return LoadingStates.buildEmpty(
+      message: 'No menu items found',
+      subtitle: 'Try selecting a different category',
+      icon: Icons.restaurant_menu,
+    );
+  }
+
   Widget _buildContactAndLocationSection() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     
@@ -851,7 +772,7 @@ class _RestaurantScreenState extends State<RestaurantScreen>
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        restaurantOpeningHours,
+                        'Mon-Sun: 9:00 AM - 11:00 PM',
                         style: TextStyle(
                           fontSize: 14,
                           color: Colors.grey[600],

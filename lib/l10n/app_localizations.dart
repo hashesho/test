@@ -46,6 +46,9 @@ class AppLocalizations {
   String get addAddress => locale.languageCode == 'ar' ? 'إضافة عنوان' : 'Add Address';
   String get addressUpdatedSuccessfully => locale.languageCode == 'ar' ? 'تم تحديث العنوان بنجاح!' : 'Address updated successfully!';
   String get addressAddedSuccessfully => locale.languageCode == 'ar' ? 'تم إضافة العنوان بنجاح!' : 'Address added successfully!';
+  String get recommendedRestaurants => locale.languageCode == 'ar' ? 'المطاعم الشائعة' : 'Popular Restaurants';
+  String get deliveryAddresses => locale.languageCode == 'ar' ? 'عناوين التوصيل' : 'Delivery Addresses';
+  String get selectDeliveryAddress => locale.languageCode == 'ar' ? 'اختر عنوان التوصيل' : 'Select Delivery Address';
 
   // Authentication
   String get welcomeToStackFood => locale.languageCode == 'ar' ? 'مرحباً بك في StackFood!' : 'Welcome to StackFood!';
