@@ -2,17 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../models/cart_item.dart';
 import '../l10n/app_localizations.dart';
+import 'quantity_selector.dart';
 
 class FoodItemCard extends StatelessWidget {
   final CartItem cartItem;
   final VoidCallback onTap;
-  final VoidCallback onAddToCart;
+  final VoidCallback? onAddToCart;
+  final Function(int)? onQuantityChanged;
 
   const FoodItemCard({
     super.key,
     required this.cartItem,
     required this.onTap,
-    required this.onAddToCart,
+    this.onAddToCart,
+    this.onQuantityChanged,
   });
 
   @override
@@ -183,37 +186,46 @@ class FoodItemCard extends StatelessWidget {
   Widget _buildAddButton(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     
-    return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.primary,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: InkWell(
-        onTap: onAddToCart,
-        borderRadius: BorderRadius.circular(20),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.add,
-                color: Colors.white,
-                size: 18,
-              ),
-              const SizedBox(width: 4),
-              Text(
-                l10n.add,
-                style: const TextStyle(
+    if (onQuantityChanged != null) {
+      // Show quantity selector if quantity change is supported
+      return QuantitySelector(
+        quantity: cartItem.quantity,
+        onQuantityChanged: onQuantityChanged!,
+      );
+    } else {
+      // Show simple add button for backward compatibility
+      return Container(
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.primary,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: InkWell(
+          onTap: onAddToCart,
+          borderRadius: BorderRadius.circular(20),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.add,
                   color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
+                  size: 18,
                 ),
-              ),
-            ],
+                const SizedBox(width: 4),
+                Text(
+                  l10n.add,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-      ),
-    );
+      );
+    }
   }
 }

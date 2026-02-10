@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../providers/locale_provider.dart';
 import '../providers/auth_provider.dart';
 import '../l10n/app_localizations.dart';
-import '../utils/state_sync_manager.dart';
 import 'auth_popup.dart';
 import 'sign_in_screen.dart';
 import 'sign_up_screen.dart';
@@ -37,9 +36,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             onPressed: () async {
               Navigator.of(context).pop();
               final authProvider = Provider.of<AuthProvider>(context, listen: false);
-              
-              // Use StateSyncManager for comprehensive state synchronization
-              StateSyncManager.onUserLogout(context);
+              authProvider.logout();
               
               // Navigate to home screen after logout
               Navigator.of(context).pushAndRemoveUntil(
@@ -388,31 +385,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
         const SizedBox(height: 16),
         _buildMenuItem(
           context,
-          'My Portfolio',
+          l10n.myPortfolio,
           Icons.work_outline,
           () {},
         ),
         _buildMenuItem(
           context,
-          'Achievements',
+          l10n.achievements,
           Icons.emoji_events_outlined,
           () {},
         ),
         _buildMenuItem(
           context,
-          'Activity',
+          l10n.activity,
           Icons.timeline_outlined,
           () {},
         ),
         _buildMenuItem(
           context,
-          'Bookmarks',
+          l10n.bookmarks,
           Icons.bookmark_outline,
           () {},
         ),
         _buildMenuItem(
           context,
-          'Address Book',
+          l10n.addressBook,
           Icons.location_on_outlined,
           () {
             Navigator.of(context).push(

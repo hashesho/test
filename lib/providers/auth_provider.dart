@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:provider/provider.dart';
 import 'address_provider.dart';
-import '../utils/state_sync_manager.dart';
 
 class AuthProvider extends ChangeNotifier {
   static const String _authKey = 'is_logged_in';
@@ -62,11 +61,6 @@ class AuthProvider extends ChangeNotifier {
     try {
       final addressProvider = Provider.of<AddressProvider>(context, listen: false);
       await addressProvider.onUserSignOut();
-      
-      // Use StateSyncManager for comprehensive state sync
-      StateSyncManager.onUserLogout(context);
-      
-      if (kDebugMode) print('✅ State synchronization completed on logout');
     } catch (e) {
       if (kDebugMode) print('Error clearing addresses on logout: $e');
     }

@@ -194,7 +194,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 label: addressProvider.addresses.isEmpty
                     ? Text(
-                        'Address',
+                        l10n.homeAddress,
                         style: GoogleFonts.poppins(
                           color: Theme.of(context).colorScheme.primary,
                           fontWeight: FontWeight.w600,

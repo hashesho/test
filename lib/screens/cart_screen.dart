@@ -159,7 +159,7 @@ class _CartScreenState extends State<CartScreen> {
                         _showClearCartConfirmation(context);
                       },
                       icon: Icon(
-                        Icons.clear_all,
+                        Icons.delete_sweep,
                         color: Theme.of(context).colorScheme.primary,
                       ),
                     ),

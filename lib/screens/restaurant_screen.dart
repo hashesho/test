@@ -257,95 +257,110 @@ class _RestaurantScreenState extends State<RestaurantScreen>
                       }
 
                       final foodItem = menuProvider.menuItems[index];
-                      return FoodItemCard(
-                        cartItem: CartItem(
-                          id: foodItem.id,
-                          foodItem: foodItem,
-                          quantity: 1,
-                          selectedOptions: [],
-                          specialInstructions: '',
-                          totalPrice: foodItem.price,
-                        ),
-                        onTap: () {
-                          // Show food item details
-                        },
-                        onAddToCart: () {
-                          final authProvider = Provider.of<AuthProvider>(context, listen: false);
-                          final isLoggedIn = authProvider.isLoggedIn;
+                      
+                      return Consumer<CartProvider>(
+                        builder: (context, cart, child) {
+                          final existingCartItem = cart.items.where((item) => item.foodItem.id == foodItem.id).firstOrNull;
                           
-                          if (isLoggedIn) {
-                            final cart = Provider.of<CartProvider>(context, listen: false);
-                            
-                            // Check if we can add items from this restaurant
-                            if (!cart.canAddItemFromRestaurant(widget.restaurant.id, widget.restaurant.name)) {
-                              // Show error message for multiple restaurants
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text('Cannot add items from multiple restaurants. Your cart contains items from ${cart.currentRestaurantName}. Please clear your cart first.'),
-                                  duration: const Duration(seconds: 3),
-                                  backgroundColor: Colors.red,
-                                ),
-                              );
-                              return;
-                            }
-                            
-                            try {
-                              cart.addItem(
-                                foodItem,
-                                widget.restaurant.id,
-                                widget.restaurant.name,
-                                quantity: 1,
-                                selectedOptions: [],
-                                specialInstructions: '',
-                              );
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text('${foodItem.name} ${CartConfig.itemAddedMessage}'),
-                                  duration: CartConfig.snackBarDuration,
-                                ),
-                              );
-                            } catch (e) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(e.toString()),
-                                  duration: const Duration(seconds: 3),
-                                  backgroundColor: Colors.red,
-                                ),
-                              );
-                            }
-                          } else {
-                            showDialog(
-                              context: context,
-                              builder: (context) => AlertDialog(
-                                title: Text(CartConfig.signInRequiredTitle),
-                                content: Text(CartConfig.signInRequiredMessage),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () => Navigator.pop(context),
-                                    child: Text(CartConfig.cancelButtonText),
+                          return FoodItemCard(
+                            cartItem: existingCartItem ?? CartItem(
+                              id: foodItem.id,
+                              foodItem: foodItem,
+                              quantity: 1,
+                              selectedOptions: [],
+                              specialInstructions: '',
+                              totalPrice: foodItem.price,
+                            ),
+                            onTap: () {
+                              // Show food item details
+                            },
+                            onQuantityChanged: (newQuantity) {
+                              if (newQuantity <= 0) return; // Prevent zero or negative quantity
+                              
+                              // Re-check cart for latest state
+                              final currentCart = Provider.of<CartProvider>(context, listen: false);
+                              final currentCartItem = currentCart.items.where((item) => item.foodItem.id == foodItem.id).firstOrNull;
+                              
+                              if (currentCartItem != null) {
+                                // Update existing item quantity
+                                cart.updateQuantity(currentCartItem.id, newQuantity);
+                              } else {
+                                // Add new item with selected quantity
+                                cart.addItem(
+                                  foodItem,
+                                  widget.restaurant.id,
+                                  widget.restaurant.name,
+                                  quantity: newQuantity,
+                                  selectedOptions: [],
+                                  specialInstructions: '',
+                                );
+                              }
+                            },
+                            onAddToCart: () {
+                              // Handle simple add button click (for backward compatibility)
+                              final authProvider = Provider.of<AuthProvider>(context, listen: false);
+                              final isLoggedIn = authProvider.isLoggedIn;
+                              
+                              if (isLoggedIn) {
+                                try {
+                                  cart.addItem(
+                                    foodItem,
+                                    widget.restaurant.id,
+                                    widget.restaurant.name,
+                                    quantity: 1,
+                                    selectedOptions: [],
+                                    specialInstructions: '',
+                                  );
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text('${foodItem.name} ${CartConfig.itemAddedMessage}'),
+                                      duration: CartConfig.snackBarDuration,
+                                    ),
+                                  );
+                                } catch (e) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(e.toString()),
+                                      duration: const Duration(seconds: 3),
+                                      backgroundColor: Colors.red,
+                                    ),
+                                  );
+                                }
+                              } else {
+                                showDialog(
+                                  context: context,
+                                  builder: (context) => AlertDialog(
+                                    title: Text(CartConfig.signInRequiredTitle),
+                                    content: Text(CartConfig.signInRequiredMessage),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () => Navigator.pop(context),
+                                        child: Text(CartConfig.cancelButtonText),
+                                      ),
+                                      TextButton(
+                                        onPressed: () {
+                                          Navigator.pop(context);
+                                          Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (context) => SignInScreen(
+                                                onSignInSuccess: () {
+                                                  Navigator.pop(context);
+                                                  final authProvider = Provider.of<AuthProvider>(context, listen: false);
+                                                  authProvider.login();
+                                                },
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                        child: Text(CartConfig.signInButtonText),
+                                      ),
+                                    ],
                                   ),
-                                  TextButton(
-                                    onPressed: () {
-                                      Navigator.pop(context);
-                                      Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (context) => SignInScreen(
-                                            onSignInSuccess: () {
-                                              Navigator.pop(context);
-                                              final authProvider = Provider.of<AuthProvider>(context, listen: false);
-                                              authProvider.login();
-                                            },
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                    child: Text(CartConfig.signInButtonText),
-                                  ),
-                                ],
-                              ),
-                            );
-                          }
+                                );
+                              }
+                            },
+                          );
                         },
                       );
                     },
@@ -356,6 +371,109 @@ class _RestaurantScreenState extends State<RestaurantScreen>
             ),
           ),
         ],
+      ),
+      bottomNavigationBar: Consumer<CartProvider>(
+        builder: (context, cart, child) {
+          if (cart.hasItems) {
+            return Container(
+              height: 60,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.1),
+                    blurRadius: 10,
+                    offset: const Offset(0, -2),
+                  ),
+                ],
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: InkWell(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const CartScreen(),
+                      ),
+                    );
+                  },
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.primary,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Stack(
+                            children: [
+                              Icon(
+                                Icons.shopping_cart_outlined,
+                                size: 18,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                              if (cart.itemCount > 0)
+                                Positioned(
+                                  right: -2,
+                                  top: -2,
+                                  child: Container(
+                                    padding: const EdgeInsets.all(2),
+                                    decoration: BoxDecoration(
+                                      color: Colors.red,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    constraints: const BoxConstraints(
+                                      minWidth: 16,
+                                      minHeight: 16,
+                                    ),
+                                    child: Text(
+                                      '${cart.itemCount}',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          'View Cart',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                          ),
+                        ),
+                        const Spacer(),
+                        Text(
+                          '${cart.total.toStringAsFixed(0)} SYP',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }
+          return const SizedBox.shrink();
+        },
       ),
     );
   }

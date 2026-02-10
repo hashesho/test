@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/user_address.dart';
 import '../providers/address_provider.dart';
+import '../l10n/app_localizations.dart';
 import 'add_address_screen.dart';
 
 class AddressBookScreen extends StatefulWidget {
@@ -23,9 +24,11 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Address Book'),
+        title: Text(l10n.addressBook),
         backgroundColor: Theme.of(context).colorScheme.primary,
         foregroundColor: Colors.white,
         elevation: 0,
@@ -33,14 +36,14 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
           IconButton(
             onPressed: _addNewAddress,
             icon: const Icon(Icons.add),
-            tooltip: 'Add Address',
+            tooltip: l10n.addAddress,
           ),
         ],
       ),
       body: Consumer<AddressProvider>(
         builder: (context, addressProvider, child) {
           if (addressProvider.addresses.isEmpty) {
-            return _buildEmptyState();
+            return _buildEmptyState(l10n);
           }
 
           return RefreshIndicator(
@@ -52,7 +55,7 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
               itemCount: addressProvider.addresses.length,
               itemBuilder: (context, index) {
                 final address = addressProvider.addresses[index];
-                return _buildAddressCard(address, addressProvider);
+                return _buildAddressCard(address, addressProvider, l10n);
               },
             ),
           );
@@ -62,12 +65,12 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
         onPressed: _addNewAddress,
         backgroundColor: Theme.of(context).colorScheme.primary,
         child: const Icon(Icons.add),
-        tooltip: 'Add New Address',
+        tooltip: l10n.addAddress,
       ),
     );
   }
 
-  Widget _buildEmptyState() {
+  Widget _buildEmptyState(AppLocalizations l10n) {
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -79,7 +82,7 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
           ),
           const SizedBox(height: 16),
           Text(
-            'No Addresses Yet',
+            l10n.noAddressesYet,
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
               color: Colors.grey[600],
               fontWeight: FontWeight.bold,
@@ -87,7 +90,7 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Add your first address to get started',
+            l10n.addFirstAddressToContinue,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: Colors.grey[500],
             ),
@@ -96,7 +99,7 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
           ElevatedButton.icon(
             onPressed: _addNewAddress,
             icon: const Icon(Icons.add),
-            label: const Text('Add First Address'),
+            label: Text(l10n.addFirstAddress),
             style: ElevatedButton.styleFrom(
               backgroundColor: Theme.of(context).colorScheme.primary,
               foregroundColor: Colors.white,
@@ -111,7 +114,7 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
     );
   }
 
-  Widget _buildAddressCard(UserAddress address, AddressProvider addressProvider) {
+  Widget _buildAddressCard(UserAddress address, AddressProvider addressProvider, AppLocalizations l10n) {
     final isDefault = addressProvider.defaultAddress?.id == address.id;
     
     return Container(
@@ -177,7 +180,7 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          'Default',
+                          l10n.setAsDefaultAddress,
                           style: TextStyle(
                             color: Theme.of(context).colorScheme.primary,
                             fontSize: 12,
@@ -203,7 +206,7 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
                   TextButton.icon(
                     onPressed: () => _setDefaultAddress(address),
                     icon: const Icon(Icons.star_outline, size: 18),
-                    label: const Text('Set Default'),
+                    label: Text(l10n.setAsDefaultAddress),
                     style: TextButton.styleFrom(
                       foregroundColor: Theme.of(context).colorScheme.primary,
                     ),
@@ -212,13 +215,13 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
                 IconButton(
                   onPressed: () => _editAddress(address),
                   icon: const Icon(Icons.edit_outlined),
-                  tooltip: 'Edit',
+                  tooltip: l10n.updateAddress,
                   color: Theme.of(context).colorScheme.primary,
                 ),
                 IconButton(
                   onPressed: () => _deleteAddress(address),
                   icon: const Icon(Icons.delete_outline),
-                  tooltip: 'Delete',
+                  tooltip: l10n.remove,
                   color: Colors.red,
                 ),
               ],
@@ -294,15 +297,17 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
   }
 
   void _deleteAddress(UserAddress address) {
+    final l10n = AppLocalizations.of(context)!;
+    
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete Address'),
-        content: Text('Are you sure you want to delete "${address.nickname}"?'),
+        title: Text(l10n.remove),
+        content: Text('${l10n.deleteAddressConfirmation} "${address.nickname}"'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
           ),
           TextButton(
             onPressed: () async {
@@ -331,8 +336,8 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
                 }
               }
             },
-            child: const Text(
-              'Delete',
+            child: Text(
+              l10n.remove,
               style: TextStyle(color: Colors.red),
             ),
           ),

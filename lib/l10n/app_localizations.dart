@@ -49,6 +49,8 @@ class AppLocalizations {
   String get recommendedRestaurants => locale.languageCode == 'ar' ? 'المطاعم الشائعة' : 'Popular Restaurants';
   String get deliveryAddresses => locale.languageCode == 'ar' ? 'عناوين التوصيل' : 'Delivery Addresses';
   String get selectDeliveryAddress => locale.languageCode == 'ar' ? 'اختر عنوان التوصيل' : 'Select Delivery Address';
+  String get addFirstAddress => locale.languageCode == 'ar' ? 'أضف عنوانك الأول' : 'Add First Address';
+  String get deleteAddressConfirmation => locale.languageCode == 'ar' ? 'هل أنت متأكد من أنك تريد حذف هذا العنوان؟' : 'Are you sure you want to delete this address?';
 
   // Authentication
   String get welcomeToStackFood => locale.languageCode == 'ar' ? 'مرحباً بك في StackFood!' : 'Welcome to StackFood!';
@@ -135,6 +137,11 @@ class AppLocalizations {
   String get welcomeBack => locale.languageCode == 'ar' ? 'مرحباً بعودتك' : 'Welcome back';
   String get projects => locale.languageCode == 'ar' ? 'المشاريع' : 'Projects';
   String get following => locale.languageCode == 'ar' ? 'المتابعون' : 'Following';
+  String get myPortfolio => locale.languageCode == 'ar' ? 'ملفي الشخصي' : 'My Portfolio';
+  String get achievements => locale.languageCode == 'ar' ? 'الإنجازات' : 'Achievements';
+  String get activity => locale.languageCode == 'ar' ? 'النشاط' : 'Activity';
+  String get bookmarks => locale.languageCode == 'ar' ? 'الإشارات المرجعية' : 'Bookmarks';
+  String get addressBook => locale.languageCode == 'ar' ? 'دفتر العناوين' : 'Address Book';
   String get likes => locale.languageCode == 'ar' ? 'الإعجابات' : 'Likes';
   String get menuItems => locale.languageCode == 'ar' ? 'عناصر القائمة' : 'Menu Items';
   String get settings => locale.languageCode == 'ar' ? 'الإعدادات' : 'Settings';
