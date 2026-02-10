@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../providers/locale_provider.dart';
 import '../providers/auth_provider.dart';
 import '../l10n/app_localizations.dart';
+import '../utils/state_sync_manager.dart';
 import 'auth_popup.dart';
 import 'sign_in_screen.dart';
 import 'sign_up_screen.dart';
@@ -33,11 +34,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: Text(l10n.cancel),
           ),
           TextButton(
-            onPressed: () {
+            onPressed: () async {
               Navigator.of(context).pop();
               final authProvider = Provider.of<AuthProvider>(context, listen: false);
-              authProvider.logout();
-              Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
+              
+              // Use StateSyncManager for comprehensive state synchronization
+              StateSyncManager.onUserLogout(context);
+              
+              // Navigate to home screen after logout
+              Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute(builder: (context) => const MainScreen(initialTabIndex: 0)),
+                (route) => false,
+              );
             },
             child: Text(l10n.signOut),
           ),

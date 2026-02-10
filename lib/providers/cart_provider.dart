@@ -97,6 +97,17 @@ class CartProvider extends ChangeNotifier {
     _items.clear();
     _currentRestaurantId = null;
     _currentRestaurantName = null;
+    
+    // Clear from storage
+    SharedPreferences.getInstance().then((prefs) {
+      prefs.remove(_cartKey);
+      prefs.remove(_restaurantKey);
+    });
+    
+    if (kDebugMode) {
+      print('✅ Cleared cart for state sync');
+    }
+    
     notifyListeners();
   }
 

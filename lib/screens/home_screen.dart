@@ -12,6 +12,7 @@ import '../providers/cart_provider.dart';
 import '../providers/address_provider.dart';
 import '../providers/restaurant_provider.dart';
 import '../l10n/app_localizations.dart';
+import '../utils/error_handler.dart';
 import 'restaurant_screen.dart';
 import 'cart_screen.dart';
 import 'add_address_screen.dart';
@@ -68,20 +69,32 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _loadMoreRestaurants() async {
-    final restaurantProvider = Provider.of<RestaurantProvider>(context, listen: false);
-    if (!restaurantProvider.hasReachedEnd && !restaurantProvider.isLoading) {
-      await restaurantProvider.loadRestaurants();
+    try {
+      final restaurantProvider = Provider.of<RestaurantProvider>(context, listen: false);
+      if (!restaurantProvider.hasReachedEnd && !restaurantProvider.isLoading) {
+        await restaurantProvider.loadRestaurants();
+      }
+    } catch (e) {
+      AppErrorHandler.handleError(context, e);
     }
   }
 
   Future<void> _onSearchChanged(String query) async {
-    final restaurantProvider = Provider.of<RestaurantProvider>(context, listen: false);
-    await restaurantProvider.search(query);
+    try {
+      final restaurantProvider = Provider.of<RestaurantProvider>(context, listen: false);
+      await restaurantProvider.search(query);
+    } catch (e) {
+      AppErrorHandler.handleError(context, e);
+    }
   }
 
   Future<void> _onCategorySelected(String category) async {
-    final restaurantProvider = Provider.of<RestaurantProvider>(context, listen: false);
-    await restaurantProvider.filterByCategory(category);
+    try {
+      final restaurantProvider = Provider.of<RestaurantProvider>(context, listen: false);
+      await restaurantProvider.filterByCategory(category);
+    } catch (e) {
+      AppErrorHandler.handleError(context, e);
+    }
   }
 
   @override

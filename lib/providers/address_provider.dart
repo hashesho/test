@@ -208,6 +208,17 @@ class AddressProvider extends ChangeNotifier {
     }
   }
 
+  // Clear user addresses for state synchronization
+  void clearUserAddresses() {
+    _addresses.clear();
+    _defaultAddressId = null;
+    notifyListeners();
+    
+    if (kDebugMode) {
+      print('✅ Cleared user addresses for state sync');
+    }
+  }
+
   // Get address count
   int get addressCount => _addresses.length;
 

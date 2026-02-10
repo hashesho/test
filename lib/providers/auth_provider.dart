@@ -1,17 +1,19 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:provider/provider.dart';
 import 'address_provider.dart';
+import '../utils/state_sync_manager.dart';
 
 class AuthProvider extends ChangeNotifier {
   static const String _authKey = 'is_logged_in';
   bool _isLoggedIn = false;
   bool _isInitialized = false;
-  final AddressProvider? _addressProvider;
 
   bool get isLoggedIn => _isLoggedIn;
   bool get isInitialized => _isInitialized;
 
-  AuthProvider({AddressProvider? addressProvider}) : _addressProvider = addressProvider {
+  AuthProvider() {
     _loadAuthState();
   }
 
@@ -34,6 +36,8 @@ class AuthProvider extends ChangeNotifier {
       _isLoggedIn = true;
       await prefs.setBool(_authKey, true);
       notifyListeners();
+      
+      if (kDebugMode) print('✅ User logged in successfully');
     } catch (e) {
       if (kDebugMode) print('Error saving login state: $e');
     }
@@ -43,16 +47,28 @@ class AuthProvider extends ChangeNotifier {
     try {
       _isLoggedIn = false;
       
-      // Clear addresses when user logs out
-      if (_addressProvider != null) {
-        await _addressProvider!.onUserSignOut();
-      }
-      
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_authKey, false);
       notifyListeners();
+      
+      if (kDebugMode) print('✅ User logged out successfully');
     } catch (e) {
       if (kDebugMode) print('Error saving logout state: $e');
+    }
+  }
+
+  // Method to clear addresses when user logs out (called from UI)
+  Future<void> clearAddressesOnLogout(BuildContext context) async {
+    try {
+      final addressProvider = Provider.of<AddressProvider>(context, listen: false);
+      await addressProvider.onUserSignOut();
+      
+      // Use StateSyncManager for comprehensive state sync
+      StateSyncManager.onUserLogout(context);
+      
+      if (kDebugMode) print('✅ State synchronization completed on logout');
+    } catch (e) {
+      if (kDebugMode) print('Error clearing addresses on logout: $e');
     }
   }
 }

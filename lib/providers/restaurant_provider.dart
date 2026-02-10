@@ -1,9 +1,12 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:provider/provider.dart';
 import 'dart:convert';
 import '../models/restaurant.dart';
 import '../services/restaurant_service.dart';
 import '../services/pagination_service.dart';
+import '../utils/error_handler.dart';
 
 class RestaurantProvider extends ChangeNotifier {
   final PaginationNotifier<Restaurant> _paginationNotifier;
@@ -114,6 +117,15 @@ class RestaurantProvider extends ChangeNotifier {
     } catch (e) {
       _error = e.toString();
       if (kDebugMode) print('Error loading restaurants: $e');
+      
+      // Handle specific error types
+      if (e.toString().contains('Network') || e.toString().contains('SocketException')) {
+        throw NetworkException('Failed to load restaurants');
+      } else if (e.toString().contains('Timeout')) {
+        throw TimeoutException('Request timed out');
+      } else if (e.toString().contains('Format') || e.toString().contains('JSON')) {
+        throw FormatException('Invalid data format');
+      }
     } finally {
       _isLoading = false;
       notifyListeners();

@@ -158,6 +158,17 @@ class AppLocalizations {
   String get delete => locale.languageCode == 'ar' ? 'حذف' : 'Delete';
   String get yes => locale.languageCode == 'ar' ? 'نعم' : 'Yes';
   String get no => locale.languageCode == 'ar' ? 'لا' : 'No';
+  String get dismiss => locale.languageCode == 'ar' ? 'إغلاق' : 'Dismiss';
+
+  // Error Messages
+  String get networkError => locale.languageCode == 'ar' ? 'فشل الاتصال بالإنترنت. يرجى التحقق من اتصالك والمحاولة مرة أخرى.' : 'Network connection failed. Please check your internet connection and try again.';
+  String get timeoutError => locale.languageCode == 'ar' ? 'انتهت مهلة الطلب. يرجى المحاولة مرة أخرى.' : 'Request timed out. Please try again.';
+  String get dataFormatError => locale.languageCode == 'ar' ? 'خطأ في تنسيق البيانات. يرجى المحاولة مرة أخرى.' : 'Data format error. Please try again.';
+  String get connectionError => locale.languageCode == 'ar' ? 'فشل الاتصال بالخادم. يرجى المحاولة مرة أخرى لاحقاً.' : 'Failed to connect to server. Please try again later.';
+  String get notFoundError => locale.languageCode == 'ar' ? 'الصفحة المطلوبة غير موجودة.' : 'The requested page was not found.';
+  String get unauthorizedError => locale.languageCode == 'ar' ? 'ليس لديك صلاحية الوصول. يرجى تسجيل الدخول.' : 'You don\'t have permission to access. Please login.';
+  String get serverError => locale.languageCode == 'ar' ? 'حدث خطأ في الخادم. يرجى المحاولة مرة أخرى لاحقاً.' : 'Server error occurred. Please try again later.';
+  String get genericError => locale.languageCode == 'ar' ? 'حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.' : 'An unexpected error occurred. Please try again.';
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
