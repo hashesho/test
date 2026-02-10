@@ -303,7 +303,7 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(l10n.remove),
-        content: Text('${l10n.deleteAddressConfirmation} "${address.nickname}"'),
+        content: Text(l10n.deleteAddressConfirmation),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),

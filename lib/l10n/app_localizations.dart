@@ -161,6 +161,10 @@ class AppLocalizations {
   String get english => locale.languageCode == 'ar' ? 'English' : 'English';
   String get arabic => locale.languageCode == 'ar' ? 'العربية' : 'العربية';
 
+  // Theme Toggle
+  String get switchToLightMode => locale.languageCode == 'ar' ? 'التبديل إلى الوضع الفاتح' : 'Switch to Light Mode';
+  String get switchToDarkMode => locale.languageCode == 'ar' ? 'التبديل إلى الوضع الداكن' : 'Switch to Dark Mode';
+
   // Bottom Navigation
   String get home => locale.languageCode == 'ar' ? 'الرئيسية' : 'Home';
   String get explore => locale.languageCode == 'ar' ? 'استكشف' : 'Explore';

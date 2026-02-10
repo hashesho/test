@@ -13,6 +13,7 @@ import '../providers/auth_provider.dart';
 import '../providers/rating_provider.dart';
 import '../providers/address_provider.dart';
 import '../providers/restaurant_provider.dart';
+import '../providers/theme_provider.dart';
 import '../providers/menu_provider.dart';
 import 'l10n/app_localizations.dart';
 import 'screens/cart_screen.dart';
@@ -47,41 +48,114 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => RatingProvider()),
         ChangeNotifierProvider(create: (_) => RestaurantProvider()),
         ChangeNotifierProvider(create: (_) => MenuProvider()),
+        ChangeNotifierProvider(create: (_) => ThemeProvider()),
       ],
       child: Consumer<LocaleProvider>(
         builder: (context, localeProvider, child) {
-          return MaterialApp(
-            title: 'StackFood Clone',
-            debugShowCheckedModeBanner: false,
-            theme: ThemeData(
-              colorScheme: ColorScheme.fromSeed(
-                seedColor: const Color(0xFF0FD529),
-                brightness: Brightness.light,
-              ),
-              textTheme: GoogleFonts.poppinsTextTheme(),
-              useMaterial3: true,
-            ),
-            darkTheme: ThemeData(
-              colorScheme: ColorScheme.fromSeed(
-                seedColor: const Color(0xFF0FD529),
-                brightness: Brightness.dark,
-              ),
-              textTheme: GoogleFonts.poppinsTextTheme(ThemeData.dark().textTheme),
-              useMaterial3: true,
-            ),
-            themeMode: ThemeMode.light,
-            locale: localeProvider.locale,
-            localizationsDelegates: const [
-              AppLocalizations.delegate,
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
-            ],
-            supportedLocales: const [
-              Locale('en', 'US'),
-              Locale('ar', 'SA'),
-            ],
-            home: const AuthWrapper(),
+          return Consumer<ThemeProvider>(
+            builder: (context, themeProvider, child) {
+              return MaterialApp(
+                title: 'StackFood Clone',
+                debugShowCheckedModeBanner: false,
+                theme: ThemeData(
+                  colorScheme: ColorScheme.fromSeed(
+                    seedColor: const Color(0xFF0FD529),
+                    brightness: Brightness.light,
+                  ),
+                  textTheme: GoogleFonts.poppinsTextTheme(),
+                  useMaterial3: true,
+                ),
+                darkTheme: ThemeData(
+                  colorScheme: ColorScheme.fromSeed(
+                    seedColor: const Color(0xFF0FD529),
+                    brightness: Brightness.dark,
+                    surface: const Color(0xFF121212), // Dimmer surface, less bright
+                    onSurface: const Color(0xFFE0E0E0), // Dimmer text, less bright white
+                    background: const Color(0xFF0A0A0A), // Even darker background
+                    onBackground: const Color(0xFFE0E0E0), // Consistent dimmer text
+                    primary: const Color(0xFF2E7D32), // Much dimmer green primary
+                    onPrimary: const Color(0xFFE0E0E0), // Light text on dark green
+                    secondary: const Color(0xFF4CAF50), // Medium green accent
+                    onSecondary: const Color(0xFF000000), // Black text on green
+                    tertiary: const Color(0xFF388E3C), // Dimmer tertiary green
+                    onTertiary: const Color(0xFFE0E0E0), // Light text
+                    error: const Color(0xFF8B0000), // Dimmer red error
+                    onError: const Color(0xFFE0E0E0), // Light text on error
+                  ),
+                  textTheme: GoogleFonts.poppinsTextTheme(ThemeData.dark().textTheme).copyWith(
+                    bodyLarge: const TextStyle(color: Color(0xFFE0E0E0)), // Dimmer text
+                    bodyMedium: const TextStyle(color: Color(0xFFE0E0E0)), // Dimmer text
+                    bodySmall: const TextStyle(color: Color(0xFF9E9E9E)), // Dimmer secondary text
+                    headlineLarge: const TextStyle(color: Color(0xFFE0E0E0)), // Dimmer text
+                    headlineMedium: const TextStyle(color: Color(0xFFE0E0E0)), // Dimmer text
+                    headlineSmall: const TextStyle(color: Color(0xFFE0E0E0)), // Dimmer text
+                    titleLarge: const TextStyle(color: Color(0xFFE0E0E0)), // Dimmer text
+                    titleMedium: const TextStyle(color: Color(0xFFE0E0E0)), // Dimmer text
+                    titleSmall: const TextStyle(color: Color(0xFFE0E0E0)), // Dimmer text
+                  ),
+                  cardTheme: CardThemeData(
+                    color: const Color(0xFF1A1A1A), // Slightly dimmer cards
+                    elevation: 6, // Reduced elevation for less brightness
+                    shadowColor: Colors.black.withOpacity(0.3), // Dimmer shadows
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16), // Keep modern rounded corners
+                    ),
+                  ),
+                  elevatedButtonTheme: ElevatedButtonThemeData(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF2E7D32), // Dimmer green buttons
+                      foregroundColor: const Color(0xFFE0E0E0), // Light text for contrast
+                      elevation: 3, // Reduced elevation
+                      shadowColor: const Color(0xFF2E7D32).withOpacity(0.2), // Dimmer shadow
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16), // Keep modern
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                    ),
+                  ),
+                  appBarTheme: const AppBarTheme(
+                    backgroundColor: Color(0xFF121212), // Dimmer app bar
+                    foregroundColor: Color(0xFFE0E0E0), // Dimmer text
+                    elevation: 2, // Reduced elevation
+                    shadowColor: Colors.black12, // Much dimmer shadow
+                    centerTitle: true,
+                    surfaceTintColor: Colors.transparent,
+                  ),
+                  scaffoldBackgroundColor: const Color(0xFF0A0A0A), // Very dark background
+                  inputDecorationTheme: InputDecorationTheme(
+                    filled: true,
+                    fillColor: const Color(0xFF1A1A1A), // Dimmer input background
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Color(0xFF2E7D32), width: 1),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Color(0xFF4CAF50), width: 2),
+                    ),
+                    labelStyle: const TextStyle(color: Color(0xFF9E9E9E)), // Dimmer label text
+                  ),
+                  useMaterial3: true,
+                ),
+                themeMode: themeProvider.themeMode,
+                locale: localeProvider.locale,
+                localizationsDelegates: const [
+                  AppLocalizations.delegate,
+                  GlobalMaterialLocalizations.delegate,
+                  GlobalWidgetsLocalizations.delegate,
+                  GlobalCupertinoLocalizations.delegate,
+                ],
+                supportedLocales: const [
+                  Locale('en', 'US'),
+                  Locale('ar', 'SA'),
+                ],
+                home: const AuthWrapper(),
+              );
+            },
           );
         },
       ),

@@ -3,6 +3,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
 import '../providers/locale_provider.dart';
 import '../providers/auth_provider.dart';
+import '../providers/theme_provider.dart';
 import '../l10n/app_localizations.dart';
 import 'auth_popup.dart';
 import 'sign_in_screen.dart';
@@ -85,6 +86,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _buildHeader(AppLocalizations l10n) {
     final isLoggedIn = context.watch<AuthProvider>().isLoggedIn;
+    final themeProvider = Provider.of<ThemeProvider>(context);
     
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -96,30 +98,44 @@ class _ProfileScreenState extends State<ProfileScreen> {
             fontWeight: FontWeight.bold,
           ),
         ),
-        if (isLoggedIn)
-          IconButton(
-            onPressed: () {
-              _showLogoutConfirmation();
-            },
-            icon: Icon(
-              Icons.logout,
-              color: Theme.of(context).colorScheme.primary,
+        Row(
+          children: [
+            // Theme Toggle Button
+            IconButton(
+              onPressed: () {
+                themeProvider.toggleTheme();
+              },
+              icon: Icon(
+                themeProvider.isDarkMode ? Icons.light_mode : Icons.dark_mode,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              tooltip: themeProvider.isDarkMode ? l10n.switchToLightMode : l10n.switchToDarkMode,
             ),
-          )
-        else
-          IconButton(
-            onPressed: () {
-              showDialog(
-                context: context,
-                barrierDismissible: false,
-                builder: (context) => AuthPopup(),
-              );
-            },
-            icon: Icon(
-              Icons.login,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-          ),
+            // Conditionally show Logout or Login icon
+            if (isLoggedIn)
+              IconButton(
+                onPressed: _showLogoutConfirmation,
+                icon: Icon(
+                  Icons.logout,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+              )
+            else
+              IconButton(
+                onPressed: () {
+                  showDialog(
+                    context: context,
+                    barrierDismissible: false,
+                    builder: (context) => AuthPopup(),
+                  );
+                },
+                icon: Icon(
+                  Icons.login,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+              ),
+          ],
+        ),
       ],
     );
   }
@@ -565,9 +581,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Container(
             width: double.infinity,
             child: ElevatedButton(
-              onPressed: () {
-                _showLogoutConfirmation();
-              },
+              onPressed: _showLogoutConfirmation,
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.red,
                 foregroundColor: Colors.white,
