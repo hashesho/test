@@ -248,7 +248,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: [
                         const Text('🇺🇸'),
                         const SizedBox(width: 8),
-                        const Text('English'),
+                        Text(l10n.english),
                         if (localeProvider.getCurrentLanguage() == 'en')
                           const Padding(
                             padding: EdgeInsets.only(left: 8),
@@ -267,7 +267,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: [
                         const Text('🇸🇦'),
                         const SizedBox(width: 8),
-                        const Text('العربية'),
+                        Text(l10n.arabic),
                         if (localeProvider.getCurrentLanguage() == 'ar')
                           const Padding(
                             padding: EdgeInsets.only(left: 8),

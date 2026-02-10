@@ -620,16 +620,16 @@ class _RestaurantScreenState extends State<RestaurantScreen>
                 _buildInfoItem(
                   Icons.location_on,
                   _isLoadingDistance 
-                      ? 'Loading...' 
+                      ? l10n.loading 
                       : '${_distance.toStringAsFixed(1)} km',
-                  'Distance',
+                  l10n.distance,
                 ),
                 const SizedBox(width: 24),
                 // Social Media Icons
                 if (widget.restaurant.facebookUrl != null)
                   _buildSocialMediaIcon(
                     Icons.facebook,
-                    'Facebook',
+                    l10n.facebook,
                     widget.restaurant.facebookUrl!,
                     const Color(0xFF1877F2),
                   ),
@@ -638,7 +638,7 @@ class _RestaurantScreenState extends State<RestaurantScreen>
                 if (widget.restaurant.instagramUrl != null)
                   _buildSocialMediaIcon(
                     FontAwesomeIcons.instagram,
-                    'Instagram',
+                    l10n.instagram,
                     widget.restaurant.instagramUrl!,
                     const Color(0xFFE4405F),
                   ),
@@ -750,6 +750,7 @@ class _RestaurantScreenState extends State<RestaurantScreen>
   }
 
   Widget _buildContactAndLocationSection() {
+    final l10n = AppLocalizations.of(context)!;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     
     return Container(
@@ -828,7 +829,7 @@ class _RestaurantScreenState extends State<RestaurantScreen>
                     ),
                   ),
                   icon: const Icon(Icons.call, size: 18),
-                  label: const Text('Call'),
+                  label: Text(l10n.call),
                 ),
               ],
             ),

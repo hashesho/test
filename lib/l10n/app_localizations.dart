@@ -150,6 +150,17 @@ class AppLocalizations {
   String get helpSupport => locale.languageCode == 'ar' ? 'المساعدة والدعم' : 'Help & Support';
   String get about => locale.languageCode == 'ar' ? 'حول' : 'About';
 
+  // Social Media Platforms
+  String get facebook => locale.languageCode == 'ar' ? 'فيسبوك' : 'Facebook';
+  String get instagram => locale.languageCode == 'ar' ? 'انستغرام' : 'Instagram';
+
+  // Actions
+  String get call => locale.languageCode == 'ar' ? 'اتصال' : 'Call';
+
+  // Language Names
+  String get english => locale.languageCode == 'ar' ? 'English' : 'English';
+  String get arabic => locale.languageCode == 'ar' ? 'العربية' : 'العربية';
+
   // Bottom Navigation
   String get home => locale.languageCode == 'ar' ? 'الرئيسية' : 'Home';
   String get explore => locale.languageCode == 'ar' ? 'استكشف' : 'Explore';
