@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import '../models/food_item.dart';
 import '../services/restaurant_service.dart';
 import '../services/pagination_service.dart';
+import '../services/menu_cache.dart';
 
 class MenuProvider extends ChangeNotifier {
   final PaginationNotifier<FoodItem> _paginationNotifier;
@@ -35,6 +36,24 @@ class MenuProvider extends ChangeNotifier {
     if (_restaurantId != restaurantId || refresh) {
       _restaurantId = restaurantId;
       _selectedCategory = 'All';
+      
+      // Try to load from cache first (unless forcing refresh)
+      if (!refresh) {
+        final cachedMenu = await MenuCache.getCachedMenu(restaurantId);
+        if (cachedMenu != null) {
+          _paginationNotifier.reset();
+          for (final item in cachedMenu) {
+            _paginationNotifier.addItem(item);
+          }
+          _isLoading = false;
+          notifyListeners();
+          
+          // Load fresh data in background
+          _refreshWithFilters();
+          return;
+        }
+      }
+      
       await _refreshWithFilters();
     }
   }
@@ -69,6 +88,11 @@ class MenuProvider extends ChangeNotifier {
       _paginationNotifier.reset();
       for (final item in filteredNotifier.items) {
         _paginationNotifier.addItem(item);
+      }
+      
+      // Cache the loaded menu items
+      if (_selectedCategory == 'All' && _paginationNotifier.items.isNotEmpty) {
+        await MenuCache.cacheMenu(_restaurantId, _paginationNotifier.items);
       }
       
     } catch (e) {
@@ -131,5 +155,29 @@ class MenuProvider extends ChangeNotifier {
         variations: _paginationNotifier.items.firstWhere((i) => i.id == itemId).variations,
       ),
     );
+  }
+
+  // Cache management methods
+  Future<bool> isMenuCached() async {
+    if (_restaurantId.isEmpty) return false;
+    return await MenuCache.isMenuCached(_restaurantId);
+  }
+
+  Future<void> clearCache() async {
+    if (_restaurantId.isNotEmpty) {
+      await MenuCache.clearMenuCache(_restaurantId);
+    }
+  }
+
+  Future<void> refreshCache() async {
+    if (_restaurantId.isNotEmpty) {
+      await MenuCache.refreshMenuCache(
+        _restaurantId,
+        () async {
+          await _refreshWithFilters();
+          return _paginationNotifier.items;
+        },
+      );
+    }
   }
 }
