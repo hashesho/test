@@ -10,10 +10,12 @@ import 'package:shimmer/shimmer.dart';
 import '../models/restaurant.dart';
 import '../models/food_item.dart';
 import '../models/cart_item.dart';
+import '../models/category_model.dart';
 import '../widgets/food_item_card.dart';
 import '../widgets/add_to_cart_button.dart';
 import '../widgets/simple_rating_button.dart';
 import '../widgets/loading_states.dart';
+import '../widgets/category_tab.dart';
 import '../providers/locale_provider.dart';
 import '../providers/cart_provider.dart';
 import '../providers/auth_provider.dart';
@@ -107,6 +109,56 @@ class _RestaurantScreenState extends State<RestaurantScreen>
   Future<void> _onCategorySelected(String category) async {
     final menuProvider = Provider.of<MenuProvider>(context, listen: false);
     await menuProvider.filterByCategory(category);
+  }
+
+  List<CategoryModel> _getEnhancedCategories(MenuProvider menuProvider) {
+    // Always use all menu items for category creation, not filtered items
+    final allMenuItems = menuProvider.allMenuItems.isNotEmpty 
+        ? menuProvider.allMenuItems 
+        : menuProvider.menuItems;
+    
+    final baseCategories = menuProvider.getCategoriesWithIcons(context);
+    
+    // Add special categories (they will be sorted properly in CategoryModel)
+    final enhancedCategories = <CategoryModel>[];
+    
+    // Add "Popular" category - use ALL items, not filtered items
+    final popularItems = allMenuItems.where((item) => item.rating > 4.0).toList();
+    if (popularItems.isNotEmpty) {
+      enhancedCategories.add(CategoryModel(
+        id: 'popular',
+        name: 'Popular',
+        icon: 'trending_up',
+        itemCount: popularItems.length,
+        isPopular: true,
+        isSpecial: true,
+      ));
+    }
+    
+    // Add "Nearby" category (based on user location if available)
+    if (_userPosition != null) {
+      final nearbyItems = allMenuItems.where((item) {
+        // Simple distance check - in real app, use proper distance calculation
+        return item.isAvailable; // Placeholder for nearby logic
+      }).toList();
+      
+      if (nearbyItems.isNotEmpty) {
+        enhancedCategories.add(CategoryModel(
+          id: 'nearby',
+          name: 'Nearby',
+          icon: 'location_on',
+          itemCount: nearbyItems.length,
+          isPopular: false,
+          isSpecial: true,
+        ));
+      }
+    }
+    
+    // Add regular categories (already sorted)
+    enhancedCategories.addAll(baseCategories);
+    
+    // Apply final sorting to ensure proper order
+    return CategoryModel.sortCategories(enhancedCategories);
   }
 
   // Location methods
@@ -678,45 +730,14 @@ class _RestaurantScreenState extends State<RestaurantScreen>
   }
 
   Widget _buildCategoryTabs(MenuProvider menuProvider) {
-    final categories = menuProvider.getAvailableCategories();
+    final categories = _getEnhancedCategories(menuProvider);
     
-    return Container(
-      height: 50,
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        itemCount: categories.length,
-        itemBuilder: (context, index) {
-          final category = categories[index];
-          final isSelected = menuProvider.selectedCategory == category;
-          
-          return Container(
-            margin: const EdgeInsets.only(right: 12),
-            child: GestureDetector(
-              onTap: () => _onCategorySelected(category),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? Theme.of(context).colorScheme.primary
-                      : Colors.grey[200],
-                  borderRadius: BorderRadius.circular(25),
-                ),
-                child: Text(
-                  category,
-                  style: TextStyle(
-                    color: isSelected ? Colors.white : Colors.black87,
-                    fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                  ),
-                ),
-              ),
-            ),
-          );
-        },
-      ),
+    return AnimatedCategoryList(
+      categories: categories,
+      selectedCategory: menuProvider.selectedCategory,
+      onCategorySelected: _onCategorySelected,
+      showItemCount: true,
+      scrollController: _scrollController,
     );
   }
   Widget _buildLoadingIndicator() {

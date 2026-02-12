@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import '../models/food_item.dart';
+import '../models/category_model.dart';
 import '../services/restaurant_service.dart';
 import '../services/pagination_service.dart';
 import '../services/menu_cache.dart';
@@ -10,13 +12,42 @@ class MenuProvider extends ChangeNotifier {
   String _selectedCategory = 'All';
   bool _isLoading = false;
   String? _error;
+  List<FoodItem> _allMenuItems = []; // Store all items for category creation
 
   MenuProvider() : _paginationNotifier = PaginationNotifier<FoodItem>(
     fetchFunction: _fetchMenuItems,
     pageSize: 8,
   );
 
-  List<FoodItem> get menuItems => _paginationNotifier.items;
+  List<FoodItem> get menuItems => _getSortedMenuItems(_paginationNotifier.items);
+  List<FoodItem> get allMenuItems => _allMenuItems; // Public access to all items
+  
+  List<FoodItem> _getSortedMenuItems(List<FoodItem> items) {
+    if (_selectedCategory == 'All') {
+      // Group by category and sort by rating within each group
+      final grouped = <String, List<FoodItem>>{};
+      for (final item in items) {
+        grouped.putIfAbsent(item.category, () => []).add(item);
+      }
+      
+      // Sort categories alphabetically
+      final sortedCategories = grouped.keys.toList()..sort();
+      
+      // Flatten with sorted items within each category
+      final result = <FoodItem>[];
+      for (final category in sortedCategories) {
+        final categoryItems = grouped[category]!;
+        categoryItems.sort((a, b) => b.rating.compareTo(a.rating)); // Sort by rating descending
+        result.addAll(categoryItems);
+      }
+      return result;
+    } else {
+      // Single category: sort by rating descending
+      final sortedItems = List<FoodItem>.from(items);
+      sortedItems.sort((a, b) => b.rating.compareTo(a.rating));
+      return sortedItems;
+    }
+  }
   bool get hasReachedEnd => _paginationNotifier.hasReachedEnd;
   bool get isLoading => _isLoading || _paginationNotifier.isLoading;
   String get selectedCategory => _selectedCategory;
@@ -45,6 +76,7 @@ class MenuProvider extends ChangeNotifier {
           for (final item in cachedMenu) {
             _paginationNotifier.addItem(item);
           }
+          _allMenuItems = List.from(cachedMenu); // Store all items from cache
           _isLoading = false;
           notifyListeners();
           
@@ -65,29 +97,49 @@ class MenuProvider extends ChangeNotifier {
     await _refreshWithFilters();
   }
 
+  List<FoodItem> getPopularItems() {
+    return _allMenuItems.where((item) => item.rating > 4.0).toList();
+  }
+
   Future<void> _refreshWithFilters() async {
     try {
       _error = null;
       _isLoading = true;
       notifyListeners();
 
-      // Create a new pagination notifier with filtered fetch function
-      final filteredNotifier = PaginationNotifier<FoodItem>(
-        fetchFunction: (page, pageSize) => RestaurantService.getMenuItems(
-          restaurantId: _restaurantId,
-          page: page,
-          pageSize: pageSize,
-          category: _selectedCategory == 'All' ? null : _selectedCategory,
-        ),
-        pageSize: 8,
-      );
+      List<FoodItem> itemsToUse;
+      
+      // Handle special categories
+      if (_selectedCategory == 'Popular') {
+        itemsToUse = getPopularItems();
+      } else if (_selectedCategory == 'Nearby') {
+        // Simple nearby logic - in real app, use proper distance calculation
+        itemsToUse = _allMenuItems.where((item) => item.isAvailable).toList();
+      } else {
+        // Regular category filtering
+        final filteredNotifier = PaginationNotifier<FoodItem>(
+          fetchFunction: (page, pageSize) => RestaurantService.getMenuItems(
+            restaurantId: _restaurantId,
+            page: page,
+            pageSize: pageSize,
+            category: _selectedCategory == 'All' ? null : _selectedCategory,
+          ),
+          pageSize: 8,
+        );
 
-      await filteredNotifier.loadNextPage();
+        await filteredNotifier.loadNextPage();
+        itemsToUse = filteredNotifier.items;
+      }
       
       // Replace the current notifier
       _paginationNotifier.reset();
-      for (final item in filteredNotifier.items) {
+      for (final item in itemsToUse) {
         _paginationNotifier.addItem(item);
+      }
+      
+      // Store all menu items for category creation (only when loading "All")
+      if (_selectedCategory == 'All') {
+        _allMenuItems = List.from(_paginationNotifier.items);
       }
       
       // Cache the loaded menu items
@@ -132,6 +184,20 @@ class MenuProvider extends ChangeNotifier {
       categories.add(item.category);
     }
     return categories.toList()..sort();
+  }
+
+  List<CategoryModel> getCategoriesWithIcons(BuildContext context) {
+    // Always use all menu items for category creation, not filtered items
+    return CategoryModel.createCategoryList(_allMenuItems, context);
+  }
+
+  CategoryModel? getSelectedCategoryModel(BuildContext context) {
+    final categories = getCategoriesWithIcons(context);
+    try {
+      return categories.firstWhere((category) => category.name == _selectedCategory);
+    } catch (e) {
+      return null;
+    }
   }
 
   void updateItemRating(String itemId, double newRating) {
