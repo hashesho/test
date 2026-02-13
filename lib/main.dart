@@ -15,6 +15,7 @@ import '../providers/address_provider.dart';
 import '../providers/restaurant_provider.dart';
 import '../providers/theme_provider.dart';
 import '../providers/menu_provider.dart';
+import '../providers/order_provider.dart';
 import 'l10n/app_localizations.dart';
 import 'screens/cart_screen.dart';
 
@@ -49,6 +50,7 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => RestaurantProvider()),
         ChangeNotifierProvider(create: (_) => MenuProvider()),
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
+        ChangeNotifierProvider(create: (_) => OrderProvider()),
       ],
       child: Consumer<LocaleProvider>(
         builder: (context, localeProvider, child) {

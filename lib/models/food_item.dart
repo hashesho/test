@@ -10,6 +10,7 @@ class FoodItem {
   final bool isAvailable;
   final bool isVegetarian;
   final bool isVegan;
+  final bool isGlutenFree;
   final int preparationTime;
   final double rating;
   final int reviewCount;
@@ -27,6 +28,7 @@ class FoodItem {
     required this.isAvailable,
     required this.isVegetarian,
     required this.isVegan,
+    required this.isGlutenFree,
     required this.preparationTime,
     required this.rating,
     required this.reviewCount,
@@ -46,6 +48,7 @@ class FoodItem {
       isAvailable: json['isAvailable'] ?? true,
       isVegetarian: json['isVegetarian'] ?? false,
       isVegan: json['isVegan'] ?? false,
+      isGlutenFree: json['isGlutenFree'] ?? false,
       preparationTime: json['preparationTime'] ?? 15,
       rating: (json['rating'] ?? 0.0).toDouble(),
       reviewCount: json['reviewCount'] ?? 0,
@@ -68,6 +71,7 @@ class FoodItem {
       'isAvailable': isAvailable,
       'isVegetarian': isVegetarian,
       'isVegan': isVegan,
+      'isGlutenFree': isGlutenFree,
       'preparationTime': preparationTime,
       'rating': rating,
       'reviewCount': reviewCount,

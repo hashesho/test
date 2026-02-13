@@ -265,7 +265,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     value: 'ar',
                     child: Row(
                       children: [
-                        const Text('🇸🇦'),
+                        const Text('SY'),
                         const SizedBox(width: 8),
                         Text(l10n.arabic),
                         if (localeProvider.getCurrentLanguage() == 'ar')

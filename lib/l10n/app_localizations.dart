@@ -48,6 +48,18 @@ class AppLocalizations {
   String get addressAddedSuccessfully => locale.languageCode == 'ar' ? 'تم إضافة العنوان بنجاح!' : 'Address added successfully!';
   String get recommendedRestaurants => locale.languageCode == 'ar' ? 'المطاعم الشائعة' : 'Popular Restaurants';
   String get deliveryAddresses => locale.languageCode == 'ar' ? 'عناوين التوصيل' : 'Delivery Addresses';
+  
+  // Order History
+  String get orderHistory => locale.languageCode == 'ar' ? 'سجل الطلبات' : 'Order History';
+  String get orderDetails => locale.languageCode == 'ar' ? 'تفاصيل الطلب' : 'Order Details';
+  String get active => locale.languageCode == 'ar' ? 'نشط' : 'Active';
+  String get completed => locale.languageCode == 'ar' ? 'مكتمل' : 'Completed';
+  String get all => locale.languageCode == 'ar' ? 'الكل' : 'All';
+  String get noOrders => locale.languageCode == 'ar' ? 'لا توجد طلبات' : 'No orders found';
+  String get noOrdersSubtitle => locale.languageCode == 'ar' ? 'لم تقم بوضع أي طلبات بعد' : 'You haven\'t placed any orders yet';
+  String get item => locale.languageCode == 'ar' ? 'صنف' : 'item';
+  String get items => locale.languageCode == 'ar' ? 'أصناف' : 'items';
+  String get retry => locale.languageCode == 'ar' ? 'إعادة المحاولة' : 'Retry';
   String get selectDeliveryAddress => locale.languageCode == 'ar' ? 'اختر عنوان التوصيل' : 'Select Delivery Address';
   String get addFirstAddress => locale.languageCode == 'ar' ? 'أضف عنوانك الأول' : 'Add First Address';
   String get deleteAddressConfirmation => locale.languageCode == 'ar' ? 'هل أنت متأكد من أنك تريد حذف هذا العنوان؟' : 'Are you sure you want to delete this address?';
@@ -71,7 +83,6 @@ class AppLocalizations {
   String get cancel => locale.languageCode == 'ar' ? 'إلغاء' : 'Cancel';
 
   // Categories
-  String get all => locale.languageCode == 'ar' ? 'الكل' : 'All';
   String get pizza => locale.languageCode == 'ar' ? 'بيتزا' : 'Pizza';
   String get burger => locale.languageCode == 'ar' ? 'برجر' : 'Burger';
   String get sushi => locale.languageCode == 'ar' ? 'سوشي' : 'Sushi';
@@ -173,7 +184,6 @@ class AppLocalizations {
   // Common
   String get loading => locale.languageCode == 'ar' ? 'جاري التحميل...' : 'Loading...';
   String get error => locale.languageCode == 'ar' ? 'خطأ' : 'Error';
-  String get retry => locale.languageCode == 'ar' ? 'إعادة المحاولة' : 'Retry';
   String get confirm => locale.languageCode == 'ar' ? 'تأكيد' : 'Confirm';
   String get save => locale.languageCode == 'ar' ? 'حفظ' : 'Save';
   String get edit => locale.languageCode == 'ar' ? 'تعديل' : 'Edit';

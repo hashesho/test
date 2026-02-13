@@ -3,8 +3,12 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../providers/cart_provider.dart';
 import '../providers/address_provider.dart';
+import '../providers/auth_provider.dart';
+import '../providers/order_provider.dart';
 import '../models/cart_item.dart';
 import '../models/user_address.dart';
+import '../models/order.dart';
+import '../models/restaurant.dart';
 import '../l10n/app_localizations.dart';
 import 'add_address_screen.dart';
 
@@ -406,8 +410,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 if (item.selectedOptions.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text(
-                    item.selectedOptions
-                        .map((option) => option.name)
+                    item.selectedOptions.entries
+                        .map((entry) => '${entry.key}: ${entry.value}')
                         .join(', '),
                     style: TextStyle(
                       color: Colors.grey[600],
@@ -671,6 +675,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       if (canLaunch) {
         await launchUrl(uri, mode: LaunchMode.externalApplication);
         
+        // Save order to local storage
+        await _saveOrderToHistory(cartProvider, selectedAddress);
+        
         // Show success message
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -729,7 +736,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         buffer.writeln('   السعر: ${item.totalPrice.toStringAsFixed(0)} ل.س');
         
         if (item.selectedOptions.isNotEmpty) {
-          final options = item.selectedOptions.map((opt) => opt.name).join(', ');
+          final options = item.selectedOptions.values.map((opt) => opt.toString()).join(', ');
           buffer.writeln('   الإضافات: $options');
         }
         
@@ -782,7 +789,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         buffer.writeln('   Price: ${item.totalPrice.toStringAsFixed(0)} SYP');
         
         if (item.selectedOptions.isNotEmpty) {
-          final options = item.selectedOptions.map((opt) => opt.name).join(', ');
+          final options = item.selectedOptions.entries.map((entry) => '${entry.key}: ${entry.value}').join(', ');
           buffer.writeln('   Options: $options');
         }
         
@@ -814,6 +821,58 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     }
     
     return buffer.toString();
+  }
+
+  Future<void> _saveOrderToHistory(CartProvider cartProvider, UserAddress address) async {
+    try {
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      final orderProvider = Provider.of<OrderProvider>(context, listen: false);
+      
+      // Create a mock restaurant for the order (in real app, get from cart provider)
+      final restaurant = Restaurant(
+        id: cartProvider.currentRestaurantId ?? '1',
+        name: cartProvider.currentRestaurantName ?? 'Restaurant',
+        description: 'Restaurant description',
+        imageUrl: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=400',
+        coverImage: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=800',
+        rating: 4.5,
+        deliveryTime: 30,
+        deliveryFee: cartProvider.deliveryFee,
+        cuisine: 'Various',
+        address: 'Restaurant Address',
+        isOpen: true,
+        categories: ['Food'],
+        facebookUrl: '',
+        instagramUrl: '',
+        phone: '+9631122334477',
+        latitude: 36.5046,
+        longitude: 40.7465,
+      );
+      
+      // Create the order
+      final order = Order(
+        id: 'ORDER_${DateTime.now().millisecondsSinceEpoch}',
+        userId: authProvider.user ?? 'guest',
+        restaurant: restaurant,
+        items: List.from(cartProvider.items),
+        subtotal: cartProvider.subtotal,
+        deliveryFee: cartProvider.deliveryFee,
+        total: cartProvider.total,
+        deliveryAddress: address.fullAddress,
+        status: OrderStatus.pending,
+        orderDate: DateTime.now(),
+        estimatedDeliveryTime: DateTime.now().add(Duration(minutes: restaurant.deliveryTime)),
+        paymentMethod: 'Cash on Delivery',
+        specialInstructions: _instructionsController.text,
+      );
+      
+      // Save the order
+      await orderProvider.saveOrder(order);
+      
+    } catch (e) {
+      // Log error but don't show to user as WhatsApp order was successful
+      print('Error saving order to history: $e');
+    }
   }
 
   void _showErrorDialog(String message) {

@@ -80,7 +80,7 @@ class CartProvider extends ChangeNotifier {
 
 
 
-  void addItem(FoodItem foodItem, String restaurantId, String restaurantName, {int quantity = 1, List<String> selectedOptions = const [], String specialInstructions = ''}) {
+  void addItem(FoodItem foodItem, String restaurantId, String restaurantName, {int quantity = 1, Map<String, dynamic> selectedOptions = const {}, String specialInstructions = ''}) {
 
     // Check if we can add items from this restaurant
 
@@ -132,7 +132,7 @@ class CartProvider extends ChangeNotifier {
 
         quantity: quantity,
 
-        selectedOptions: [],
+        selectedOptions: <String, dynamic>{},
 
         specialInstructions: specialInstructions,
 

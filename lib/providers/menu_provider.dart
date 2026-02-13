@@ -215,6 +215,7 @@ class MenuProvider extends ChangeNotifier {
         isAvailable: _paginationNotifier.items.firstWhere((i) => i.id == itemId).isAvailable,
         isVegetarian: _paginationNotifier.items.firstWhere((i) => i.id == itemId).isVegetarian,
         isVegan: _paginationNotifier.items.firstWhere((i) => i.id == itemId).isVegan,
+        isGlutenFree: _paginationNotifier.items.firstWhere((i) => i.id == itemId).isGlutenFree,
         preparationTime: _paginationNotifier.items.firstWhere((i) => i.id == itemId).preparationTime,
         rating: newRating,
         reviewCount: _paginationNotifier.items.firstWhere((i) => i.id == itemId).reviewCount,

@@ -6,11 +6,14 @@ import 'address_provider.dart';
 
 class AuthProvider extends ChangeNotifier {
   static const String _authKey = 'is_logged_in';
+  static const String _userIdKey = 'user_id';
   bool _isLoggedIn = false;
   bool _isInitialized = false;
+  String? _userId;
 
   bool get isLoggedIn => _isLoggedIn;
   bool get isInitialized => _isInitialized;
+  String? get user => _userId;
 
   AuthProvider() {
     _loadAuthState();
@@ -20,6 +23,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       _isLoggedIn = prefs.getBool(_authKey) ?? false;
+      _userId = prefs.getString(_userIdKey);
       _isInitialized = true;
       notifyListeners();
     } catch (e) {
@@ -33,10 +37,12 @@ class AuthProvider extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       _isLoggedIn = true;
+      _userId = 'user_${DateTime.now().millisecondsSinceEpoch}';
       await prefs.setBool(_authKey, true);
+      await prefs.setString(_userIdKey, _userId!);
       notifyListeners();
       
-      if (kDebugMode) print('✅ User logged in successfully');
+      if (kDebugMode) print('✅ User logged in successfully with ID: $_userId');
     } catch (e) {
       if (kDebugMode) print('Error saving login state: $e');
     }
@@ -45,9 +51,11 @@ class AuthProvider extends ChangeNotifier {
   Future<void> logout() async {
     try {
       _isLoggedIn = false;
+      _userId = null;
       
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_authKey, false);
+      await prefs.remove(_userIdKey);
       notifyListeners();
       
       if (kDebugMode) print('✅ User logged out successfully');

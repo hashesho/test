@@ -319,7 +319,7 @@ class _RestaurantScreenState extends State<RestaurantScreen>
                               id: foodItem.id,
                               foodItem: foodItem,
                               quantity: 1,
-                              selectedOptions: [],
+                              selectedOptions: <String, dynamic>{},
                               specialInstructions: '',
                               totalPrice: foodItem.price,
                             ),
@@ -343,7 +343,7 @@ class _RestaurantScreenState extends State<RestaurantScreen>
                                   widget.restaurant.id,
                                   widget.restaurant.name,
                                   quantity: newQuantity,
-                                  selectedOptions: [],
+                                  selectedOptions: <String, dynamic>{},
                                   specialInstructions: '',
                                 );
                               }
@@ -360,7 +360,7 @@ class _RestaurantScreenState extends State<RestaurantScreen>
                                     widget.restaurant.id,
                                     widget.restaurant.name,
                                     quantity: 1,
-                                    selectedOptions: [],
+                                    selectedOptions: <String, dynamic>{},
                                     specialInstructions: '',
                                   );
                                   ScaffoldMessenger.of(context).showSnackBar(

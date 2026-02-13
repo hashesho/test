@@ -9,6 +9,7 @@ import 'auth_popup.dart';
 import 'sign_in_screen.dart';
 import 'sign_up_screen.dart';
 import 'address_book_screen.dart';
+import 'order_history_screen.dart';
 import '../main.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -431,6 +432,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (context) => const AddressBookScreen(),
+              ),
+            );
+          },
+        ),
+        _buildMenuItem(
+          context,
+          'Order History',
+          Icons.receipt_long_outlined,
+          () {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (context) => const OrderHistoryScreen(),
               ),
             );
           },
