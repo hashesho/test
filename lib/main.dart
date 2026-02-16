@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter/foundation.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'package:uni_links/uni_links.dart';
 import 'screens/home_screen.dart';
 import 'screens/explore_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/splash_screen.dart';
 import 'screens/auth_popup.dart';
+import 'screens/restaurant_screen.dart';
 import '../providers/cart_provider.dart';
 import '../providers/locale_provider.dart';
 import '../providers/auth_provider.dart';
@@ -16,6 +19,7 @@ import '../providers/restaurant_provider.dart';
 import '../providers/theme_provider.dart';
 import '../providers/menu_provider.dart';
 import '../providers/order_provider.dart';
+import '../services/qr_scanner_service.dart';
 import 'l10n/app_localizations.dart';
 import 'screens/cart_screen.dart';
 
@@ -173,10 +177,55 @@ class AuthWrapper extends StatefulWidget {
 }
 
 class _AuthWrapperState extends State<AuthWrapper> {
+  final QRScannerService _qrService = QRScannerService();
+  String? _pendingDeepLink;
+
   @override
   void initState() {
     super.initState();
-    // Removed auto-popup - authentication should be user-triggered only
+    
+    // Only initialize deep links on mobile platforms
+    if (!kIsWeb) {
+      _qrService.initializeDeepLinkListener(_handleDeepLink);
+      _checkInitialDeepLink();
+    }
+  }
+
+  @override
+  void dispose() {
+    _qrService.dispose();
+    super.dispose();
+  }
+
+  Future<void> _checkInitialDeepLink() async {
+    try {
+      final initialLink = await getInitialLink();
+      if (initialLink != null) {
+        _handleDeepLink(initialLink);
+      }
+    } catch (e) {
+      print('Error checking initial deep link: $e');
+    }
+  }
+
+  void _handleDeepLink(String deepLink) async {
+    try {
+      final result = await _qrService.parseQRContent(deepLink);
+      
+      if (result.action == QRScanAction.navigateToRestaurant && result.restaurant != null) {
+        // Navigate to restaurant
+        if (mounted) {
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(
+              builder: (context) => RestaurantScreen(restaurant: result.restaurant!),
+            ),
+            (route) => false,
+          );
+        }
+      }
+    } catch (e) {
+      print('Error handling deep link: $e');
+    }
   }
 
   @override

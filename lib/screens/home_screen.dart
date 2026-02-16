@@ -16,6 +16,7 @@ import '../utils/error_handler.dart';
 import 'restaurant_screen.dart';
 import 'cart_screen.dart';
 import 'add_address_screen.dart';
+import 'qr_scanner_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -233,6 +234,22 @@ class _HomeScreenState extends State<HomeScreen> {
           // Right side controls
           Row(
             children: [
+              // QR Scanner button
+              IconButton(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (context) => QRScannerScreen(),
+                    ),
+                  );
+                },
+                icon: Icon(
+                  Icons.qr_code_scanner,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                tooltip: 'Scan QR Code',
+              ),
+              // Language selector
               PopupMenuButton<String>(
                 icon: Icon(
                   Icons.language,
